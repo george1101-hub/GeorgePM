@@ -1,0 +1,377 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Stage-two explicit rule-to-browser mapping",
+  "type": "object",
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "readyGlobals": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "timeoutMs": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "viewports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "width",
+          "height"
+        ],
+        "properties": {
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "actions": {
+            "type": "array"
+          }
+        }
+      }
+    },
+    "setup": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/action"
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/case"
+      }
+    },
+    "userOverrides": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "notApplicable": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "$defs": {
+    "action": {
+      "type": "object",
+      "properties": {
+        "call": {
+          "type": "string"
+        },
+        "args": {
+          "type": "array"
+        },
+        "click": {
+          "type": "string"
+        },
+        "hover": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "waitMs": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "resize": {
+          "oneOf": [
+            {
+              "const": "initial"
+            },
+            {
+              "type": "object",
+              "required": [
+                "width",
+                "height"
+              ],
+              "properties": {
+                "width": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "height": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "call"
+          ]
+        },
+        {
+          "required": [
+            "click"
+          ]
+        },
+        {
+          "required": [
+            "hover"
+          ]
+        },
+        {
+          "required": [
+            "key"
+          ]
+        },
+        {
+          "required": [
+            "waitMs"
+          ]
+        },
+        {
+          "required": [
+            "resize"
+          ]
+        }
+      ]
+    },
+    "case": {
+      "type": "object",
+      "required": [
+        "id",
+        "clause",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clause": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "styles",
+            "flow",
+            "transition",
+            "locatability",
+            "routes",
+            "documentation",
+            "viewport-fit"
+          ]
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/action"
+          }
+        },
+        "minWidth": {
+          "type": "number"
+        },
+        "maxWidth": {
+          "type": "number"
+        },
+        "expected": {
+          "type": "object",
+          "description": "Per-kind assertions; locatability separates predicate consistency from independent required-target completeness",
+          "properties": {
+            "requireTargets": {
+              "type": "boolean"
+            },
+            "requiredTargetIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "allowedMissingTargets": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "reason"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "selector": {
+          "type": "string"
+        },
+        "pseudo": {
+          "type": "string"
+        },
+        "cssTolerance": {
+          "type": "number"
+        },
+        "tolerance": {
+          "type": "number"
+        },
+        "fixtureRemainingWidth": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "fixtureText": {
+          "type": "string"
+        },
+        "stateTimeoutMs": {
+          "type": "number",
+          "minimum": 1
+        },
+        "historyKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hostGlobal": {
+          "type": "string",
+          "description": "Actual shared annotation host global path; includes real getTarget hook; defaults AnnotationPointerHost"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "styles"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "selector",
+              "expected"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "flow"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "paragraph",
+              "text",
+              "toggle",
+              "expected"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "transition"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "trigger",
+              "selector",
+              "expected"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "locatability"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "cards",
+              "getState"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "routes"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "routes",
+              "readers"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "documentation"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "pages",
+              "navigateCall",
+              "tabs",
+              "cards",
+              "main",
+              "evidence"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "viewport-fit"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "frame",
+              "port",
+              "expected"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

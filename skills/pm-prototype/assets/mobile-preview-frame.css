@@ -1,0 +1,35 @@
+/* Stage-two mobile preview chrome only. Project preset: 18PM, 440 × 956 CSS px.
+ * Reusable workflow preview geometry and decoration; not hardware specifications.
+ * Place only around mobile preview content; adapt the preview root/class names.
+ * This reference contains no shell overrides, runtime, business layout or scroll rules.
+ */
+#preview-content .stage2-mobile-frame {
+  position:relative;
+  box-sizing:border-box;
+  width:466px;
+  height:982px;
+  padding:12px;
+  border:1px solid #72757b;
+  border-radius:56px;
+  background:#111215;
+  box-shadow:inset 0 0 0 2px #35383d,inset 0 0 0 4px #0a0b0d,0 12px 28px #0003;
+  transform-origin:top left;
+}
+#preview-content .stage2-mobile-frame .stage2-mobile-screen {
+  width:440px;
+  height:956px;
+  border-radius:43px;
+  overflow:hidden;
+  background:#000;
+}
+#preview-content .stage2-mobile-key {
+  position:absolute;
+  width:4px;
+  background:linear-gradient(90deg,#282b30,#797d84,#3d4148);
+  border-radius:3px;
+  pointer-events:none;
+}
+#preview-content .stage2-mobile-key-action {left:-4px;top:113px;height:30px;}
+#preview-content .stage2-mobile-key-volume-up {left:-4px;top:176px;height:58px;}
+#preview-content .stage2-mobile-key-volume-down {left:-4px;top:248px;height:58px;}
+#preview-content .stage2-mobile-key-power {right:-4px;top:199px;height:91px;}

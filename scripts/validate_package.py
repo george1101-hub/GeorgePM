@@ -8,6 +8,21 @@ import sys
 from urllib.parse import unquote, urlparse
 
 SKILLS = {'pm-define', 'pm-prototype', 'pm-deliver'}
+REQUIRED_RESOURCES = (
+    'skills/pm-prototype/assets/mobile-preview-frame.css',
+    'skills/pm-prototype/references/workbench-shell-contract.json',
+    'skills/pm-prototype/references/scroll-isolation.md',
+    'skills/pm-prototype/references/mobile-preview-chrome.md',
+    'skills/pm-prototype/references/visual-rule-audit.md',
+    'skills/pm-prototype/references/visual-rule-audit.schema.json',
+    'skills/pm-prototype/scripts/audit-stage2-workbench.mjs',
+    'skills/pm-prototype/assets/annotation-pointer/integration.md',
+    'skills/pm-prototype/assets/annotation-pointer/annotation-pointer.js',
+    'skills/pm-prototype/assets/annotation-pointer/annotation-pointer.css',
+    'skills/pm-prototype/assets/annotation-pointer/annotation-adapters.js',
+    'skills/pm-prototype/assets/annotation-pointer/embed_annotations.py',
+    'skills/pm-deliver/assets/reading-boundary.css',
+)
 
 def validate(root):
     root = Path(root).resolve()
@@ -37,9 +52,14 @@ def validate(root):
         elif plugins[0].get('name') != 'georgepm':
             errors.append(f'invalid marketplace identity: {rel}')
         else:
+            if rel == '.claude-plugin/marketplace.json' and plugins[0].get('version') != a.get('version'):
+                errors.append(f'marketplace version mismatch: {rel}')
             source = plugins[0].get('source')
             if source != './' and source != {'source':'local', 'path':'./'}:
                 errors.append(f'invalid marketplace path: {rel}')
+    for rel in REQUIRED_RESOURCES:
+        if not (root / rel).is_file():
+            errors.append(f'missing required resource: {rel}')
     found = {p.parent.name for p in (root / 'skills').glob('*/SKILL.md')}
     if found != SKILLS:
         errors.append(f'invalid skill set: {sorted(found)}')
@@ -66,7 +86,7 @@ def validate(root):
             continue
         if path.name.startswith(('.env', 'private_')) or path.name in {'auth.json', '.DS_Store'} or path.suffix == '.jsonl':
             errors.append(f'forbidden file: {rel}')
-        if path.suffix not in {'.md', '.json', '.yaml', '.py'}:
+        if path.suffix not in {'.md', '.json', '.yaml', '.yml', '.py', '.mjs', '.js', '.css', '.html', '.svg', '.txt'}:
             continue
         try:
             content = path.read_text(encoding='utf-8')

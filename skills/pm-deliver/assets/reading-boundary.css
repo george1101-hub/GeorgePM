@@ -1,0 +1,15 @@
+/* Apply only to a real vertical reading viewport, including an independent
+   nested list. Do not mark a horizontal-only table wrapper as reading. */
+[data-prd-reading] {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Horizontal-only table viewport: isolate horizontal overscroll while allowing
+   vertical wheel input to continue into the surrounding reading viewport. */
+[data-prd-table-scroll] {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
+}

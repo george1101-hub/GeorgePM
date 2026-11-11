@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 import shutil
 import tempfile
@@ -32,8 +33,25 @@ class PackageValidation(unittest.TestCase):
         self.assertTrue(any('forbidden file' in e for e in validator.validate(self.root)))
     def test_version_mismatch_rejected(self):
         p = self.root / '.claude-plugin/plugin.json'
-        p.write_text(p.read_text().replace('0.1.0', '0.2.0'))
+        manifest = json.loads(p.read_text())
+        manifest['version'] = '0.0.0' if manifest['version'] != '0.0.0' else '0.0.1'
+        p.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
         self.assertTrue(any('manifest mismatch' in e for e in validator.validate(self.root)))
+    def test_marketplace_version_mismatch_rejected(self):
+        p = self.root / '.claude-plugin/marketplace.json'
+        manifest = json.loads(p.read_text())
+        manifest['plugins'][0]['version'] = '99.0.0'
+        p.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
+        self.assertTrue(any('marketplace version mismatch' in e for e in validator.validate(self.root)))
+    def test_missing_runtime_resource_rejected(self):
+        p = self.root / 'skills/pm-prototype/assets/mobile-preview-frame.css'
+        p.unlink(missing_ok=True)
+        self.assertTrue(any('missing required resource' in e for e in validator.validate(self.root)))
+    def test_personal_path_in_javascript_rejected(self):
+        p = self.root / 'example.mjs'
+        personal_path = '/' + 'Users' + '/example/private-workflow'
+        p.write_text('const source = ' + json.dumps(personal_path) + ';\n')
+        self.assertTrue(any('personal absolute path' in e for e in validator.validate(self.root)))
     def test_symlink_rejected(self):
         (self.root / 'outside-link').symlink_to(self.root.parent)
         self.assertTrue(any('symlink' in e for e in validator.validate(self.root)))

@@ -1,0 +1,564 @@
+{
+  "revision": "2026-10-27.1",
+  "scope": "stage2 workbench shell only",
+  "required_on_every_invocation": true,
+  "failure_policy": "block_completion_claim",
+  "topbar": {
+    "modes": [
+      "演示 Demo",
+      "评审原型",
+      "UI List"
+    ],
+    "mode_size": [
+      80,
+      44
+    ],
+    "mode_font": [
+      11,
+      16.5
+    ],
+    "mode_gap": 6,
+    "visual_inset_y": 9,
+    "radius": 7,
+    "project_font": [
+      13,
+      16.9
+    ],
+    "project_small_font": [
+      10,
+      15
+    ],
+    "device_size": [
+      104,
+      44
+    ],
+    "device_font": [
+      11,
+      16
+    ],
+    "device_icon": [
+      14,
+      14
+    ],
+    "device_gap": 6,
+    "device_alignment": "label-and-icon grouped center, normal flow",
+    "tool_font": 11,
+    "hit_height_min": 44,
+    "menu_width": 248,
+    "menu_margin_viewport": 20,
+    "menu_trigger_font": [
+      11,
+      16.5
+    ],
+    "menu_name_font": 11,
+    "menu_status_font": 9,
+    "menu_view_font": 10,
+    "menu_view_hit": 44,
+    "device_open_deg": 180,
+    "transition_ms": 140,
+    "current_page_context": {
+      "visible_by_default": false,
+      "fields": [
+        "current_page_title",
+        "platform",
+        "iteration_version",
+        "render_state"
+      ],
+      "legacy_container_hidden": ".title-wrap",
+      "hidden_container_keeps_layout_space": false,
+      "preserve": [
+        "project_name",
+        "configured_device_switch",
+        "view_modes",
+        "document_actions"
+      ],
+      "scope": "future prototype authoring; do not migrate frozen artifacts",
+      "revision": "HEADER-META-HIDDEN-20261109"
+    },
+    "project_subtitle_font": [
+      10,
+      15
+    ],
+    "project_narrow_font": [
+      12,
+      15.6
+    ],
+    "project_small_font_usage": "Legacy subtitle alias; narrow project title uses project_narrow_font and responsive.project_small_font_max"
+  },
+  "tree": {
+    "heading_font": [
+      13,
+      19.5
+    ],
+    "parent_font": [
+      11,
+      16.5
+    ],
+    "leaf_font": [
+      10,
+      15
+    ],
+    "row_min": 44,
+    "leaf_button_min_existing": 40,
+    "toggle_hit": [
+      44,
+      44
+    ],
+    "toggle_icon": [
+      15,
+      15
+    ],
+    "closed_deg": 0,
+    "open_deg": 90,
+    "transition_ms": 140,
+    "line_width": 1,
+    "indent_margin": 4,
+    "indent_padding": 2,
+    "level_line_colors": {
+      "1": "#2563EB",
+      "2": "#B45309",
+      "3": "#047857"
+    },
+    "level_line_color_scope": "guide lines only; not product/heading/body colors; actual explicit override must preserve distinction",
+    "line_background_contrast_min": 3,
+    "max_guide_depth": 3,
+    "deeper_node_policy": "preserve full node nesting, parent chain, indentation, folding, stable IDs and real navigation; only hide guide lines from depth 4 onward",
+    "guide_draw_once_per_level": true,
+    "default_groups_expanded": false,
+    "fold_state_scope": [
+      "session",
+      "version",
+      "stable-group-id"
+    ],
+    "explicit_empty_fold_state": "all groups collapsed; distinct from not initialized",
+    "fold_state_preserved_on": [
+      "route-change",
+      "platform-change",
+      "mode-roundtrip",
+      "rerender"
+    ],
+    "explicit_location_opens": "only necessary target ancestors",
+    "version_summary": {
+      "entry_count_per_version": 1,
+      "placement": "version level; shared across platforms",
+      "canvas": "central workbench Web document-like overview",
+      "business_route_created": false,
+      "popup": false,
+      "return_preserves": [
+        "product-platform",
+        "product-page",
+        "reading-position"
+      ],
+      "quick_jump_targets": "real platform/page/state/component; unmapped targets disabled with reason",
+      "quick_jump_icon_accessible_name": true,
+      "layout_guard": {
+        "legal_independent_workbench_canvas_state": true,
+        "target_selection": "explicit current workbench state selects actual active canvas; not hardcoded product frame",
+        "required": [
+          "central region visible",
+          "active canvas exists",
+          "active canvas visible",
+          "active canvas has nonzero geometry"
+        ],
+        "hidden_product_frame_in_overview": "intentional and valid only while the active overview itself passes validation",
+        "transitions": [
+          "mode roundtrip",
+          "host resize and restore",
+          "product platform switch",
+          "exit overview and restore product"
+        ],
+        "transition_policy": "respect confirmed state transitions and validate actual post-transition active target",
+        "negative_cases_still_fail": [
+          "active canvas missing",
+          "active canvas hidden",
+          "active canvas zero geometry"
+        ],
+        "unconditional_bypass": false,
+        "global_runtime_or_host_update_implied": false
+      }
+    },
+    "route_label": {
+      "white_space": "nowrap",
+      "automatic_wrapping": false,
+      "font_size": "retain current contract",
+      "full_name_strategy": [
+        "use available text-column width",
+        "restrained hierarchy indentation",
+        "reasonable padding"
+      ],
+      "hierarchy_and_controls": "preserve real hierarchy and trailing control touch area",
+      "ellipsis": "only when still genuinely too long after available-space optimization",
+      "title_attribute": "complete original label for overflow hint",
+      "width_policy": "do not auto-widen multi-platform Web/H5 sidebar; only mobile-only projects may suitably widen"
+    },
+    "visual_role_policy": {
+      "source": "authorized route-model semantic role",
+      "independent_of": [
+        "clickability",
+        "a/button/span tag"
+      ],
+      "style_refs": {
+        "primary": "tree.parent_font",
+        "leaf": "tree.leaf_font",
+        "group_weight": "font_weights.tree_group",
+        "platform_weight": "font_weights.tree_platform"
+      },
+      "inspect_levels": [
+        1,
+        2,
+        3
+      ],
+      "preserve_deeper_roles": true
+    },
+    "state_transition": {
+      "duration_ref": "tree.transition_ms",
+      "intermediate_frames_required": true,
+      "node_connection": "Preserve keyed node, or verify equivalent real interpolation",
+      "reduced_motion": "Respect actual media preference; record exemption"
+    },
+    "native_href_contract": {
+      "shared_consumer": [
+        "click",
+        "native-href",
+        "cold-start",
+        "reload",
+        "history"
+      ],
+      "identity": "Authorized stable route node ID and state parameters",
+      "unknown_target": "Explicit existing project fallback/feedback; never silently discard a valid subroute",
+      "overview": "Workbench canvas, not an additional business route",
+      "partial_inbound_matrix": {
+        "input": "Valid surface with node/origin/context omitted, crossed with contradictory old session origin",
+        "expected": "Resolve using authorized project inbound-default contract, not unrelated old session source",
+        "preserve": "Existing business data; no reset/clear as routing workaround",
+        "project_default": "Explicit project override; never universal hardcoded video or another product page"
+      }
+    }
+  },
+  "docs": {
+    "heading_font": [
+      13,
+      19.5
+    ],
+    "subtitle_font": [
+      10,
+      15
+    ],
+    "tabs": [
+      "需求说明",
+      "测试要点",
+      "开发说明"
+    ],
+    "tab_font": [
+      10,
+      15
+    ],
+    "tab_hit_height": 44,
+    "id_font": [
+      10,
+      15
+    ],
+    "title_font": [
+      11,
+      15.95
+    ],
+    "body_font": [
+      10,
+      16
+    ],
+    "body_margin_top": 6.4,
+    "toggle_font": [
+      10,
+      16
+    ],
+    "toggle_hit": [
+      44,
+      44
+    ],
+    "toggle_margin_left": 7.2,
+    "toggle_icon_font": 14.4,
+    "toggle_icon_margin_left": 3.2,
+    "detail_font": [
+      9,
+      13.95
+    ],
+    "detail_padding_y": 8.8,
+    "detail_gap": 5.6,
+    "card_padding_y": 12.8,
+    "card_radius": 0,
+    "selected_outline": 1,
+    "content_padding_x": 10,
+    "content_padding_bottom": 18,
+    "expanded_state_key": [
+      "platform",
+      "page",
+      "component",
+      "tab"
+    ],
+    "toggle_closed_deg": 0,
+    "toggle_open_deg": 90,
+    "transition_ms": 140,
+    "title_group_margin_top": 3.2,
+    "title_group_margin_reference": "card-content-top to heading-layout-box-top; number and title move together",
+    "number_title_alignment": "same baseline",
+    "toggle_visual_box": {
+      "height": 16,
+      "width": "intrinsic text plus arrow plus internal gap",
+      "layout": "inline after body text; new line only if remaining space is insufficient"
+    },
+    "toggle_hit_box": {
+      "size_ref": "docs.toggle_hit",
+      "kind": "centered transparent overlay independent of line-box flow",
+      "validation": [
+        "pseudo geometry",
+        "real center and four-edge hits",
+        "no adjacent-operation interception",
+        "actual paragraph line-box height"
+      ]
+    },
+    "locatability_source": "Actual shared annotation host configuration including getTarget, spread into existing adapter; documentOnly/target and renderer predicate reused for cards/numbers/pointers/keyboard/UI List",
+    "adapter_unready": "Read-only until adapter is ready, then refresh",
+    "main_vs_evidence": {
+      "requirement": "conditions,action,observable result in concise human text",
+      "test": "concrete action and expected observation",
+      "development": "implementation constraints,coordination,unconnected boundary",
+      "details": "source,fields,complete state/exception logic",
+      "copying": "No unrelated cross-page templates; declared same-rule shared components may share wording",
+      "machine_scope": "Duplication/raw-field detection complements independent component-specific semantic review"
+    },
+    "locatability_target_geometry": {
+      "required": "Connected target with positive width and height; neither self nor ancestors hidden/display:none/visibility:hidden",
+      "offscreen": "Positive-area targets reachable through own or ancestor scroll are allowed",
+      "zero_area_wrapper": "Resolve actual component via shared host getTarget, otherwise document-only"
+    },
+    "locatability_target_completeness": {
+      "independent_expected": "Required target IDs from authorized requirements/scenario, not inferred from current target presence or mapper result",
+      "require_targets_after_ready": true,
+      "default_required": "Every current non-documentOnly adapter item has a connected positive-area real target",
+      "no_silent_downgrade": "A missing required target fails even when right card, number and pointer all silently become read-only",
+      "exceptions": "Exact ID plus explicit scenario reason in allowedMissingTargets; never auto-populate from missing targets",
+      "validation": "Shared predicate consistency and independently expected target completeness are separate assertions"
+    }
+  },
+  "responsive": {
+    "desktop_columns": [
+      120,
+      "minmax(0,1fr)",
+      296
+    ],
+    "compact_max": 1199,
+    "compact_columns": [
+      104,
+      "minmax(0,1fr)",
+      240
+    ],
+    "drawer_max": 640,
+    "drawer_widths": [
+      120,
+      296
+    ],
+    "drawer_margin_min": 24,
+    "header_two_rows_max": 1100,
+    "header_three_rows_max": 600,
+    "project_small_font_max": 600,
+    "project_small_font_size": 12,
+    "header_min_height": 52,
+    "header_observed_heights": [
+      53,
+      93,
+      137
+    ],
+    "host_height": "100dvh",
+    "shell_scale": 1,
+    "layout_detection": "current-contract-and-computed-grid-flex-geometry; no independent JS width threshold",
+    "same_row_height": "all visible panels fill shared content row below actual header",
+    "left_panel_width_policy": "only mobile-only projects may adaptively widen after available-space validation; multi-platform Web/H5 projects retain current contract width; no universal increase ratio",
+    "auto_fit": {
+      "axes": [
+        "width",
+        "height"
+      ],
+      "space_source": "actual-central-scrollport-after-header-and-panels",
+      "formula": "min(availableWidth/productOuterWidth,availableHeight/productOuterHeight), within authorized zoom policy",
+      "manual_overflow": "central-only",
+      "host_overflow": "no horizontal or whole-host scrolling",
+      "chrome_scaling": "topbar/sidebar/docs typography unaffected by product zoom",
+      "refresh_on": [
+        "central-scrollport resize",
+        "header resize",
+        "mode change",
+        "auto/manual/auto roundtrip"
+      ],
+      "validation_scenarios": [
+        "wide-short",
+        "narrow-short",
+        "tall",
+        "resize-restore"
+      ]
+    }
+  },
+  "required_behavior": [
+    "mode-preservation",
+    "ui-list-real-targets",
+    "document-only-no-location",
+    "native-keyboard-device-picker",
+    "independent-scroll",
+    "route-device-task-focus-preservation",
+    "no-unconditional-load-anchor",
+    "real-original-byte-download",
+    "explicit-document-version-status",
+    "narrow-drawers-mutually-exclusive",
+    "responsive-all-shell-regions",
+    "narrow-annotation-opens-docs-before-location"
+  ],
+  "validation": {
+    "viewport_widths": [
+      1600,
+      900,
+      375,
+      320
+    ],
+    "short_viewport_required": true,
+    "platforms": "current authorized project only",
+    "mode_count": 3,
+    "geometry_tolerance_css_px": 1,
+    "actual_browser_required": true,
+    "source_hash_required": true,
+    "independent_review_required": true,
+    "endpoints_required": [
+      "last-expanded-tree-leaf-actionable",
+      "last-card-each-doc-tab-readable",
+      "longest-expanded-text-tail-readable"
+    ],
+    "state_regressions_required": [
+      "host-resize-restore",
+      "authorized-product-platform-switch",
+      "view-mode-roundtrip",
+      "related-modal-open-close"
+    ],
+    "record_actual_css_viewport": true,
+    "dom_existence_is_insufficient": true,
+    "tree_original_target_set_preserved": true,
+    "tree_distinct_rendered_level_colors": true,
+    "tree_guide_depth_max": 3,
+    "tree_full_hierarchy_and_node_target_map_preserved": true,
+    "tree_initial_collapsed_and_session_manual_state": true,
+    "tree_version_summary_unique_real_target_jumps": true,
+    "tree_no_business_route_for_version_summary": true,
+    "tree_route_label_single_line": true,
+    "tree_route_label_space_before_ellipsis": true,
+    "tree_route_label_full_overflow_title": true,
+    "tree_route_label_controls_no_overlap": true,
+    "workbench_overview_mode_resize_platform_guard": true,
+    "active_canvas_guard_negative_cases": [
+      "missing",
+      "hidden",
+      "zero-area"
+    ],
+    "visual_rule_matrix": {
+      "required": true,
+      "columns": [
+        "clause",
+        "semantic-role",
+        "selector/state",
+        "Expected",
+        "Actual",
+        "PASS/FAIL/NOT_APPLICABLE",
+        "override-source-or-unmeasured-reason"
+      ],
+      "expected_source": "current authoring contract or explicit user override; never copied from current CSS",
+      "checks": [
+        "per-level role typography and controls",
+        "visible box versus transparent hit",
+        "actual line-box and spacing",
+        "state interpolation frames",
+        "shared locatability",
+        "main/evidence separation and unrelated-copy review",
+        "href/cold/reload/history state equivalence",
+        "two-axis fit and manual scroll isolation"
+      ],
+      "identity_is_not_conformance": [
+        "rule hash",
+        "source-derived HTML identity",
+        "nonempty fields",
+        "DOM existence"
+      ],
+      "forward_validation": "Observed failure on recoverable baseline and pass on fixed candidate with same intended assertions; independent semantic review remains required",
+      "audit_script": "scripts/audit-stage2-workbench.mjs",
+      "mapping_schema": "references/visual-rule-audit.schema.json"
+    }
+  },
+  "not_generalized": [
+    "artist page",
+    "artist count",
+    "carousel rows",
+    "carousel speed",
+    "app download count",
+    "source images"
+  ],
+  "palette": {
+    "background": "#f3f4f6",
+    "panel": "#ffffff",
+    "text": "#262626",
+    "secondary": "#777777",
+    "separator": "#e2e4e8",
+    "accent": "#e8456f",
+    "doc_body": "#656565",
+    "selected_outline": "#60616a",
+    "mode_oklch": {
+      "demo": {
+        "h": 37,
+        "c": 0.08
+      },
+      "review": {
+        "h": 230,
+        "c": 0.075
+      },
+      "ui-list": {
+        "h": 145,
+        "c": 0.05
+      },
+      "normal_lightness": 0.84,
+      "selected_lightness": 0.76,
+      "hover_lightness": 0.9,
+      "normal_border_lightness": 0.72
+    },
+    "mode_border_px": 1,
+    "mode_selected_border_px": 1.25
+  },
+  "font_weights": {
+    "project": 600,
+    "project_subtitle": 400,
+    "mode_selected": 720,
+    "document_trigger": 700,
+    "tree_heading": 700,
+    "tree_group": 720,
+    "tree_platform": 680,
+    "tree_current": 720,
+    "tree_toggle": 650,
+    "doc_heading": 600,
+    "doc_subtitle": 400,
+    "doc_tab_selected": 720,
+    "doc_id": 800,
+    "doc_title": 700,
+    "doc_body": 400,
+    "doc_tail_toggle": 700
+  },
+  "evolution_revision": "GEORGEPM-20261107-PANEL",
+  "tree_evolution_revision": "GEORGEPM-20261107-TREE-GUIDES",
+  "tree_label_evolution_revision": "GEORGEPM-20261107-TREE-LABEL-SINGLELINE",
+  "overview_guard_evolution_revision": "GEORGEPM-20261107-OVERVIEW-GUARD",
+  "visual_contract_revision": "VISUAL-CONSUMER-20261109",
+  "font_family_policy": {
+    "workbench_stack": [
+      "-apple-system",
+      "BlinkMacSystemFont",
+      "PingFang SC",
+      "Microsoft YaHei",
+      "Arial",
+      "sans-serif"
+    ],
+    "scope": "Final workbench descendants including numbering; not product fonts",
+    "legacy_explicit_descendant_fonts": "Override deliberately; body inheritance alone is insufficient"
+  }
+}

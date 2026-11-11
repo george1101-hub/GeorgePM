@@ -1,0 +1,16 @@
+.ap-pointer-root{position:fixed;inset:0;pointer-events:none;overflow:visible;font-family:Arial,"PingFang SC",sans-serif;--ap-color:#e8456f;--ap-diameter:18px;--ap-hit-size:44px;--ap-opacity:.7}
+.ap-pointer-root[hidden]{display:none!important}
+.ap-pointer-root .ap-pointer-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.ap-pointer-root .ap-pointer-lines marker path{fill:var(--ap-color);stroke:none}
+.ap-pointer-root .ap-pointer-line{opacity:var(--ap-opacity);pointer-events:none}
+.ap-pointer-root .ap-pointer-line line{stroke:var(--ap-color);stroke-width:1;stroke-dasharray:none;fill:none}
+.ap-pointer-root button.ap-pointer-marker{all:initial;box-sizing:border-box;position:absolute;display:grid;place-items:center;width:var(--ap-hit-size);height:var(--ap-hit-size);min-width:var(--ap-hit-size);min-height:var(--ap-hit-size);padding:0;border:0;background:none;box-shadow:none;pointer-events:auto;cursor:pointer;touch-action:manipulation;opacity:var(--ap-opacity);font-family:Arial,"PingFang SC",sans-serif;transform:none}
+.ap-pointer-root button.ap-pointer-marker[hidden]{display:none!important}
+.ap-pointer-root button.ap-pointer-marker:hover,.ap-pointer-root button.ap-pointer-marker:active{opacity:var(--ap-opacity);background:none;transform:none}
+.ap-pointer-root .ap-pointer-number{box-sizing:border-box;display:grid;place-items:center;width:var(--ap-diameter);height:var(--ap-diameter);border:0;border-radius:50%;background:var(--ap-color);color:#fff;font-size:11px;font-weight:700;line-height:1;opacity:1;pointer-events:none}
+.ap-pointer-root .ap-pointer-marker:focus-visible{outline:2px solid var(--ap-color);outline-offset:-6px;border-radius:50%}
+.ap-pointer-root .ap-pointer-pulse .ap-pointer-number{animation:ap-pointer-pulse .6s ease-in-out 2}
+.ap-doc-link{cursor:pointer}
+.ap-doc-selected{outline:1px solid #e8456f!important;outline-offset:-1px}
+@keyframes ap-pointer-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+@media(prefers-reduced-motion:reduce){.ap-pointer-root .ap-pointer-pulse .ap-pointer-number{animation:none}}
