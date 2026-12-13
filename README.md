@@ -4,7 +4,7 @@
 
 **把一个产品需求从评审稿带到可操作的原型，再交给研发和测试。**
 
-[English](README.en.md) · [离线示例](examples/meeting-room/README.md) · [复盘改进](docs/retrospective.md) · [版本记录](CHANGELOG.md) · [验证范围](VALIDATION.md)
+[English](README.en.md) · [离线示例](examples/meeting-room/README.md) · [复盘改进](docs/retrospective.md) · [版本记录](CHANGELOG.md) · [验证范围](VALIDATION.md) · [贡献流程](#贡献与许可)
 
 GeorgePM v0.3.0 提供三个可独立使用的 Skill。适合产品经理、设计师、开发和测试共同维护同一版需求。可以直接从一处修改或一个问题开始，不必每次重做整个流程。
 
@@ -71,4 +71,11 @@ python3 scripts/validate_package.py
 
 ## 贡献与许可
 
-提交改进时附可复现的操作、预期、实际结果和影响范围。请用虚构数据，避免上传私人资料或凭据。[来源说明](docs/provenance.md) · [MIT License](LICENSE)
+**所有改动（包括文档）都必须提交拉取请求（PR）并通过自动测试，才能合入 `main`。即使自动测试已通过，也不能直接推送或强推到 `main`。**
+
+1. **创建分支。** 从最新的 `main` 创建工作分支。没有仓库写入权限时，先 Fork 仓库，在自己的副本中创建分支。
+2. **修改并自测。** 在仓库根目录运行上面的两条检查命令，再参考[验证说明](VALIDATION.md)测试受影响的功能。请使用虚构数据，不要提交私人资料或凭据。
+3. **提交 PR。** 推送工作分支，向 `george1101-hub/GeorgePM` 的 `main` 发起 PR。说明改动、影响范围和验证结果。修复问题时，请附上复现步骤、预期和实际结果。
+4. **等待自动测试通过。** 在 PR 的 **Checks** 中查看 [GeorgePM Tests](https://github.com/george1101-hub/GeorgePM/actions/workflows/tests.yml)。必需检查 `Package, handoff and Chromium` 未完成或失败时不能合并。若失败，查看日志，修复后推送到同一分支。若 `main` 有新提交，先同步到工作分支，再等待最新检查全部通过。
+
+[来源说明](docs/provenance.md) · [MIT License](LICENSE)
