@@ -2,7 +2,7 @@
 
 [![GeorgePM Tests](https://github.com/george1101-hub/GeorgePM/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/george1101-hub/GeorgePM/actions/workflows/tests.yml)
 
-[中文](README.md) · [Example](examples/meeting-room/README.md) · [Validation](VALIDATION.md) · [MIT license](LICENSE)
+[中文](README.md) · [Example](examples/meeting-room/README.md) · [Validation](VALIDATION.md) · [Contributing](#contributing) · [MIT license](LICENSE)
 
 GeorgePM v0.3.0 gives a product team three skills for writing requirements, reviewing interactive prototypes and handing specifications to engineering and QA. Start at the stage that matches your question. Prompts can be in English. The detailed templates and the example UI are in Chinese.
 
@@ -52,3 +52,12 @@ python3 scripts/validate_package.py
 The [optional handoff checker](docs/handoff-check.md) reads marked Markdown tables in workflow order. It checks requirement, acceptance and event links, then compares inherited Given, When and Then text. Missing links and unexpected changes produce a nonzero exit status. Human review is still needed to establish whether the rules are correct and the service works.
 
 Browser tests require an existing Playwright installation and Chromium. The package includes no model runtime, account credentials or automatic publisher.
+
+## Contributing
+
+**Every change, including documentation, must go through a pull request (PR) and pass automated tests before it can be merged into `main`. Direct pushes and force pushes to `main` are blocked even when tests pass.**
+
+1. **Create a branch** from the latest `main`. If you don't have write access, fork the repository first and create the branch in your fork.
+2. **Make and test your changes.** Run the two commands above from the repository root. See [Validation](VALIDATION.md) for additional checks relevant to your changes. Use fictional data and keep private information and credentials out of commits.
+3. **Open a PR.** Push your branch and target `main` in `george1101-hub/GeorgePM`. Explain what changed, who or what it affects, and how you tested it. For bug fixes, include reproduction steps and the expected and actual results.
+4. **Wait for the automated tests to pass.** Open the PR's **Checks** tab and look for [GeorgePM Tests](https://github.com/george1101-hub/GeorgePM/actions/workflows/tests.yml). The required check `Package, handoff and Chromium` blocks merging while pending or failing. If it fails, review the logs and push a fix to the same branch. If `main` changes, update your branch and wait for all required checks to pass again.
