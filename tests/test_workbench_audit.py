@@ -135,7 +135,7 @@ class WorkbenchAudit(unittest.TestCase):
                          {'frame:NO_VISIBLE_CHILDREN', 'frame:MISSING_CSS_PROPERTY font-siz'})
         self.assertEqual(report['rows'][1]['failures'], ['NO_MATCHING_TARGET'])
         self.assertEqual(report['rows'][2]['failures'], ['#missing:MISSING_CHROME_TARGET'])
-        self.assertEqual(report['rows'][3]['failures'], ['NO_DOCUMENT_CARDS'])
+        self.assertEqual(report['rows'][3]['failures'], ['NO_DOCUMENT_CARDS', 'one:MISSING_DOCUMENT_CARD'])
 
     @BROWSER
     def test_empty_documentation_tab_is_not_hidden_by_previous_cards(self):
@@ -152,6 +152,114 @@ class WorkbenchAudit(unittest.TestCase):
         row = report['rows'][0]
         self.assertEqual(row['actual'][0]['text'], 'First card')
         self.assertEqual(row['failures'], ['home/empty:NO_DOCUMENT_CARDS'])
+
+    @BROWSER
+    def test_card_adapter_and_target_checks_are_independent(self):
+        self.html.write_text("""<!doctype html>
+        <script type="application/json" id="sandbox-model">{}</script>
+        <div id="cards"></div>
+        <div style="overflow:auto;height:30px">
+          <div id="parent"><button style="margin-top:200px" id="target">Target</button></div>
+        </div>
+        <script>
+        window.AnnotationPointerHost = {};
+        window.getState = () => ({});
+        let items;
+        window.AnnotationAdapters = {sandbox: () => ({getItems: () => items})};
+        window.populate = (cardIds, itemIds, style, interactive) => {
+          document.querySelector('#parent').style.cssText = style;
+          const cards = document.querySelector('#cards');
+          cards.replaceChildren();
+          for (const id of cardIds) {
+            const card = document.createElement('article');
+            card.textContent = 'Card ' + id;
+            card.dataset.requirementId = id;
+            if (interactive && id === 'A') {
+              card.className = 'is-locatable';
+              card.role = 'button';
+              card.tabIndex = 0;
+            }
+            cards.append(card);
+          }
+          items = itemIds.map(id => ({id, documentOnly: !interactive || id !== 'A',
+            target: () => id === 'A' ? document.querySelector('#target') : null}));
+        };
+        </script>""", encoding='utf-8')
+
+        def case(name, cards, items, style='', interactive=False, **expected):
+            return dict(id=name, kind='locatability', clause='Check pairing and reachability',
+                        cards='article', getState='getState', expected=expected,
+                        actions=[dict(call='populate', args=[cards, items, style, interactive])])
+
+        exception = dict(requiredTargetIds=['B'], allowedMissingTargets=[dict(id='B', reason='Text only')])
+        cases = [
+            case('missing-card', ['A'], ['A', 'B']),
+            case('missing-item', ['A'], []),
+            case('missing-both', ['A'], ['A'], **exception),
+            case('duplicate', ['A', 'A'], ['A', 'A']),
+            case('empty', ['A', ' '], ['A', ' ']),
+            case('transparent', ['A'], ['A'], 'opacity:0', True, requireTargets=True),
+            case('collapsed', ['A'], ['A'], 'visibility:collapse', True, requireTargets=True),
+            case('scrollable', ['A', 'B'], ['A', 'B'], interactive=True, requireTargets=True, **exception),
+        ]
+        rows = {r['id']: r for r in self.check({'cases': cases}, 'FAIL')['rows']}
+        self.assertIn('B:MISSING_DOCUMENT_CARD', rows['missing-card']['failures'])
+        self.assertIn('A:MISSING_ADAPTER_ITEM', rows['missing-item']['failures'])
+        self.assertEqual(set(rows['missing-both']['failures']),
+                         {'B:MISSING_DOCUMENT_CARD', 'B:MISSING_ADAPTER_ITEM'})
+        self.assertEqual(set(rows['duplicate']['failures']),
+                         {'A:DUPLICATE_CARD_ID', 'A:DUPLICATE_ADAPTER_ID'})
+        self.assertEqual(set(rows['empty']['failures']), {'EMPTY_CARD_ID', 'EMPTY_ADAPTER_ID'})
+        for name in ['transparent', 'collapsed']:
+            self.assertIn('A:REQUIRED_TARGET_MISSING_OR_NOT_POSITIVE_AREA', rows[name]['failures'])
+        self.assertEqual(rows['scrollable']['status'], 'PASS')
+        self.assertTrue(rows['scrollable']['actual'][0]['targetLayoutVisible'])
+        self.assertEqual(rows['scrollable']['actual'][1]['missingTargetException'], 'Text only')
+
+    @BROWSER
+    def test_hidden_document_cards_and_main_text_are_not_evidence(self):
+        self.html.write_text("""<!doctype html>
+        <button id="first">First</button>
+        <button id="empty" onclick="document.querySelector('#current').hidden=true">Empty</button>
+        <button id="blank" onclick="document.querySelector('#current').hidden=false;
+          document.querySelector('#current p').style.opacity=0">Blank</button>
+        <div style="display:none"><article data-requirement-id="old"><p>Old card</p></article></div>
+        <article id="current" data-requirement-id="one"><p>Current card</p></article>
+        <script>window.selectPage = () => {};</script>""", encoding='utf-8')
+        case = dict(id='docs', kind='documentation', clause='Check visible cards',
+                    navigateCall='selectPage', pages=['home'], cards='article', main='p',
+                    evidence='aside', tabs=[dict(id=k, selector='#'+k) for k in ['first', 'empty', 'blank']])
+        row = self.check({'cases': [case]}, 'FAIL')['rows'][0]
+        self.assertEqual([item['text'] for item in row['actual']], ['Current card', ''])
+        self.assertEqual(set(row['failures']), {'home/empty:NO_DOCUMENT_CARDS', 'one:EMPTY_MAIN_TEXT'})
+
+    @BROWSER
+    def test_chrome_font_size_uses_css_tolerance(self):
+        self.html.write_text(PAGE.replace('16px', '15px'), encoding='utf-8')
+        font = fit({'#chrome': {'fontSize': 16}})
+        cases = [dict(font, id='strict', cssTolerance=0), dict(font, id='default'),
+                 dict(font, id='relaxed', tolerance=0, cssTolerance=1)]
+        rows = self.check({'cases': cases}, 'FAIL')['rows']
+        self.assertEqual([r['failures'] for r in rows],
+                         [['#chrome:CHROME_FONT_CHANGED'], ['#chrome:CHROME_FONT_CHANGED'], []])
+
+    @BROWSER
+    def test_branch_uses_live_viewport_after_previous_resize(self):
+        cases = [
+            style({'box': {'width': 375}}, 'shrink', actions=[{'resize': {'width': 375, 'height': 600}}]),
+            style({'box': {'width': 1000}}, 'desktop', minWidth=900),
+            style({'box': {'width': 375}}, 'mobile', maxWidth=500),
+            style({'box': {'width': 1000}}, 'restore', actions=[{'resize': 'initial'}]),
+            style({'box': {'width': 1000}}, 'desktop-again', minWidth=900),
+        ]
+        report = self.check({'viewports': [{'width': 1000, 'height': 650}], 'cases': cases}, 'PASS')
+        self.assertEqual([r['status'] for r in report['rows']],
+                         ['PASS', 'NOT_APPLICABLE', 'PASS', 'PASS', 'PASS'])
+        skipped = report['rows'][1]
+        self.assertEqual(skipped['viewport'], {'width': 375, 'height': 600})
+        self.assertIn('375', skipped['reason'])
+        self.assertIn('minWidth 900', skipped['reason'])
+        self.assertEqual(report['uncoveredCases'], ['desktop'])
 
     @BROWSER
     def test_toolbar_collapses_only_between_container_breakpoints(self):
