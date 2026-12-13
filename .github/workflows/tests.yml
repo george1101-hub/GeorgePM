@@ -1,0 +1,71 @@
+name: GeorgePM Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Package, handoff and Chromium
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Validate package and example handoff
+        run: |
+          python scripts/validate_package.py
+          python scripts/check_handoff.py --example
+          git ls-files -z -- '*.js' '*.mjs' | xargs -0 -r -n 1 node --check --
+
+      # The package tests copy the checkout and reject symlinks. Keep npm outside it.
+      - name: Install Playwright and Chromium
+        run: |
+          tools="$RUNNER_TEMP/georgepm-browser"
+          npm install --prefix "$tools" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.66.0
+          module="$tools/node_modules/playwright"
+          node "$module/cli.js" install --with-deps --only-shell chromium
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          test -s "$module/index.mjs"
+          echo "STAGE2_PLAYWRIGHT_MODULE=$module/index.mjs" >> "$GITHUB_ENV"
+
+      - name: Run the full Python suite without skips
+        run: |
+          python - <<'PY'
+          import unittest
+
+          suite = unittest.defaultTestLoader.discover("tests")
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful() or not result.testsRun or result.skipped:
+              raise SystemExit(f"Suite incomplete or failed ({result.testsRun} run, {len(result.skipped)} skipped)")
+          PY
+
+      - name: Check dialog annotations and table scrolling
+        run: node tests/review-resources.mjs
+
+      - name: Exercise the booking demo at six viewport sizes
+        run: node tests/meeting-room.mjs
