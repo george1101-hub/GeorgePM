@@ -2,6 +2,8 @@ import importlib.util
 import json
 from pathlib import Path
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -55,6 +57,105 @@ class PackageValidation(unittest.TestCase):
     def test_symlink_rejected(self):
         (self.root / 'outside-link').symlink_to(self.root.parent)
         self.assertTrue(any('symlink' in e for e in validator.validate(self.root)))
+
+    def test_bad_manifest_shapes_report_json_instead_of_crashing(self):
+        for rel, bad in (
+            ('.codex-plugin/plugin.json', []),
+            ('.codex-plugin/plugin.json', {'version': 3}),
+            ('.claude-plugin/plugin.json', None),
+            ('.agents/plugins/marketplace.json', {'name': 'georgepm-marketplace', 'plugins': None}),
+            ('.claude-plugin/marketplace.json', {'name': 'georgepm-marketplace', 'plugins': [None]}),
+        ):
+            with self.subTest(rel=rel, bad=bad):
+                path = self.root / rel
+                original = path.read_bytes()
+                path.write_text(json.dumps(bad))
+                result = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts/validate_package.py'),
+                                         str(self.root)], capture_output=True, text=True)
+                path.write_bytes(original)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stderr, '')
+                report = json.loads(result.stdout)
+                self.assertEqual(report['result'], 'FAIL')
+                self.assertTrue(report['errors'])
+
+    def test_marketplace_source_must_match_its_host(self):
+        for rel, wrong in (('.agents/plugins/marketplace.json', './'),
+                           ('.claude-plugin/marketplace.json', {'source': 'local', 'path': './'})):
+            with self.subTest(rel=rel):
+                path = self.root / rel
+                original = path.read_bytes()
+                metadata = json.loads(original)
+                metadata['plugins'][0]['source'] = wrong
+                path.write_text(json.dumps(metadata))
+                errors = validator.validate(self.root)
+                path.write_bytes(original)
+                self.assertTrue(any('marketplace path' in e and rel in e for e in errors))
+
+    def test_declared_artwork_is_local_and_present(self):
+        path = self.root / '.codex-plugin/plugin.json'
+        metadata = json.loads(path.read_bytes())
+        interface = metadata['interface']
+        asset = './docs/images/stage2-sandbox-split.png'
+        interface.update(logo=asset, composerIcon=asset, screenshots=[asset])
+        path.write_text(json.dumps(metadata))
+        self.assertEqual(validator.validate(self.root), [])
+        (self.root.parent / 'outside.png').write_bytes(b'fixture')
+        for key, bad in (('composerIcon', './missing.png'), ('logo', './../outside.png'),
+                         ('screenshots', [asset, './docs/images/unavailable.png']),
+                         ('screenshots', asset)):
+            with self.subTest(key=key, bad=bad):
+                old = interface[key]
+                interface[key] = bad
+                path.write_text(json.dumps(metadata))
+                self.assertTrue(any(key in e for e in validator.validate(self.root)))
+                interface[key] = old
+
+    def test_skill_fields_must_be_real_and_unambiguous(self):
+        path = self.root / 'skills/pm-define/SKILL.md'
+        for fields in ('# name: pm-define\ndescription: good',
+                       'name: pm-define\ndescription:   # missing',
+                       'name: pm-define\nname: pm-other\ndescription: good',
+                       'name: pm-define\ndescription: ""'):
+            with self.subTest(fields=fields):
+                path.write_text('---\n' + fields + '\n---\n# Title\n')
+                self.assertTrue(any('frontmatter' in e for e in validator.validate(self.root)))
+
+    def test_prompt_must_invoke_correct_skill_in_interface(self):
+        path = self.root / 'skills/pm-define/agents/openai.yaml'
+        original = path.read_text()
+        for broken in (original.replace('$pm-define', '$pm-define-extra'),
+                       original.replace('default_prompt:', '# default_prompt:'),
+                       original.replace('interface:', 'other:'),
+                       original.replace('display_name:', 'other_name:')):
+            with self.subTest(broken=broken):
+                path.write_text(broken)
+                self.assertTrue(any('UI invocation' in e for e in validator.validate(self.root)))
+
+    def test_bad_encoding_and_malformed_link_report_as_errors(self):
+        path = self.root / 'skills/pm-define/SKILL.md'
+        path.write_bytes(b'\xff')
+        (self.root / 'README.md').write_text('[broken](http://[invalid)')
+        errors = validator.validate(self.root)
+        self.assertTrue(any('non UTF-8' in e and 'SKILL.md' in e for e in errors))
+        self.assertTrue(any('invalid link' in e and 'README.md' in e for e in errors))
+
+    def test_symlinked_manifest_is_not_read(self):
+        path = self.root / '.codex-plugin/plugin.json'
+        external = self.root.parent / 'outside.json'
+        external.write_bytes(b'invalid')
+        path.unlink()
+        path.symlink_to(external)
+        errors = validator.validate(self.root)
+        self.assertTrue(any('symlink' in e for e in errors))
+        self.assertFalse(any('JSONDecodeError' in e for e in errors))
+
+    def test_empty_runtime_and_invalid_json_rejected(self):
+        (self.root / 'skills/pm-prototype/assets/mobile-preview-frame.css').write_text('')
+        (self.root / 'skills/pm-prototype/references/workbench-shell-contract.json').write_text('{')
+        errors = validator.validate(self.root)
+        self.assertTrue(any('mobile-preview-frame.css' in e for e in errors))
+        self.assertTrue(any('workbench-shell-contract.json' in e for e in errors))
 
 if __name__ == '__main__':
     unittest.main()

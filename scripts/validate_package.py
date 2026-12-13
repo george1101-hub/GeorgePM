@@ -2,6 +2,7 @@
 """Read-only package checks. No network, installation, or service writes."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -24,15 +25,119 @@ REQUIRED_RESOURCES = (
     'skills/pm-deliver/assets/reading-boundary.css',
 )
 
-def validate(root):
-    root = Path(root).resolve()
-    errors = []
+MARKETS = {
+    '.agents/plugins/marketplace.json': {'source': 'local', 'path': './'},
+    '.claude-plugin/marketplace.json': './',
+}
+TEXT_TYPES = {'.md', '.json', '.yaml', '.yml', '.py', '.mjs', '.js', '.css', '.html', '.svg', '.txt'}
+
+
+def inventory(root, errors):
+    """Index actual package members before following any declared references."""
+    files, texts = {}, {}
+
+    def unreadable(exc):
+        rel = Path(exc.filename).relative_to(root) if exc.filename else '.'
+        errors.append(f'unreadable directory: {rel}')
+
+    for directory, dirs, names in os.walk(root, onerror=unreadable):
+        for name in sorted(dirs + names):
+            path = Path(directory) / name
+            rel = path.relative_to(root)
+            if name in {'.git', '.test-work', '__pycache__'}:
+                if name in dirs:
+                    dirs.remove(name)
+                continue
+            if path.is_symlink():
+                errors.append(f'symlink: {rel}')
+                continue
+            if name.startswith(('.env', 'private_')) or name in {'auth.json', '.DS_Store'} or path.suffix == '.jsonl':
+                errors.append(f'forbidden file: {rel}')
+                if name in dirs:
+                    dirs.remove(name)
+                continue
+            if name in dirs:
+                continue
+            try:
+                if not path.is_file():
+                    errors.append(f'not a regular file: {rel}')
+                    continue
+                files[rel] = path.stat().st_size
+                if path.suffix.lower() in TEXT_TYPES:
+                    texts[rel] = path.read_text(encoding='utf-8')
+            except UnicodeError:
+                errors.append(f'non UTF-8 source: {rel}')
+            except OSError:
+                errors.append(f'unreadable file: {rel}')
+    return files, texts
+
+
+def scalar(block, key, indent=''):
+    """Read one unambiguous single-line field in the package's YAML subset."""
+    values = re.findall(rf'^{indent}{key}:[ \t]+(.*)$', block, re.M)
+    if len(values) != 1:
+        return ''
+    value = values[0].strip()
+    if value.startswith(('"', "'")):
+        return value[1:-1].strip() if len(value) >= 2 and value.endswith(value[0]) else ''
+    value = re.split(r'(?:^|\s)#', value, maxsplit=1)[0].strip()
+    return '' if value.lower() in {'null', '~', '|', '>'} else value
+
+
+def check_skills(files, texts, errors):
+    found = {p.parent.name for p in files if p.match('skills/*/SKILL.md') and len(p.parts) == 3}
+    if found != SKILLS:
+        errors.append(f'invalid skill set: {sorted(found)}')
+    for name in sorted(SKILLS):
+        path = Path('skills') / name / 'SKILL.md'
+        if path not in files:
+            errors.append(f'missing skill: {name}')
+            continue
+        front = re.match(r'\A---\n(.*?)\n---(?:\n|$)', texts.get(path, ''), re.S)
+        if not front or scalar(front[1], 'name') != name or not scalar(front[1], 'description'):
+            errors.append(f'invalid skill frontmatter: {name}')
+        ui = texts.get(path.parent / 'agents/openai.yaml', '')
+        blocks = re.findall(r'^interface:[ \t]*\n((?:[ \t]+[^\n]*(?:\n|$))*)', ui, re.M)
+        block = blocks[0] if len(blocks) == 1 else ''
+        prompt = scalar(block, 'default_prompt', '  ')
+        if (not scalar(block, 'display_name', '  ') or not scalar(block, 'short_description', '  ')
+                or not re.search(rf'\${re.escape(name)}(?![A-Za-z0-9_-])', prompt)):
+            errors.append(f'missing or invalid UI invocation metadata: {name}')
+
+
+def check_artwork(interface, files, errors):
+    if not isinstance(interface, dict):
+        errors.append('invalid Codex interface')
+        return
+    for key in ('logo', 'composerIcon', 'screenshots'):
+        if key not in interface:
+            continue
+        refs = interface[key] if key == 'screenshots' else [interface[key]]
+        if not isinstance(refs, list):
+            errors.append(f'invalid Codex {key} list')
+            continue
+        for index, ref in enumerate(refs):
+            if (not isinstance(ref, str) or not ref.startswith('./')
+                    or '..' in Path(ref).parts or not files.get(Path(ref))):
+                errors.append(f'invalid or missing Codex artwork: {key}[{index}]')
+
+
+def check_manifests(files, texts, errors):
+    data = {}
+    for rel, text in texts.items():
+        if rel.suffix == '.json':
+            try:
+                data[rel] = json.loads(text)
+            except (ValueError, RecursionError) as exc:
+                errors.append(f'invalid JSON {rel}: {type(exc).__name__}')
+
     def load(rel):
-        try:
-            return json.loads((root / rel).read_text(encoding='utf-8'))
-        except (OSError, ValueError) as exc:
-            errors.append(f'invalid JSON {rel}: {type(exc).__name__}')
+        value = data.get(Path(rel))
+        if not isinstance(value, dict):
+            errors.append(f'missing or invalid manifest object: {rel}')
             return {}
+        return value
+
     a = load('.codex-plugin/plugin.json')
     b = load('.claude-plugin/plugin.json')
     for key in ('name', 'version', 'skills', 'license'):
@@ -40,78 +145,70 @@ def validate(root):
             errors.append(f'manifest mismatch: {key}')
     if a.get('name') != 'georgepm' or a.get('skills') != './skills/':
         errors.append('invalid plugin identity/skills path')
-    if not re.fullmatch(r'\d+\.\d+\.\d+', a.get('version', '')):
+    version = a.get('version')
+    if not isinstance(version, str) or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version):
         errors.append('invalid version')
-    if a.get('license') != 'MIT' or not (root / 'LICENSE').is_file():
+    if a.get('license') != 'MIT' or not files.get(Path('LICENSE')):
         errors.append('missing/inconsistent license')
-    for rel in ('.agents/plugins/marketplace.json', '.claude-plugin/marketplace.json'):
-        m = load(rel)
-        plugins = m.get('plugins', [])
-        if m.get('name') != 'georgepm-marketplace' or len(plugins) != 1:
+    check_artwork(a.get('interface'), files, errors)
+    for rel, source in MARKETS.items():
+        market = load(rel)
+        plugins = market.get('plugins')
+        if (market.get('name') != 'georgepm-marketplace' or not isinstance(plugins, list)
+                or len(plugins) != 1 or not isinstance(plugins[0], dict)):
             errors.append(f'invalid marketplace: {rel}')
-        elif plugins[0].get('name') != 'georgepm':
+            continue
+        plugin = plugins[0]
+        if plugin.get('name') != 'georgepm':
             errors.append(f'invalid marketplace identity: {rel}')
-        else:
-            if rel == '.claude-plugin/marketplace.json' and plugins[0].get('version') != a.get('version'):
-                errors.append(f'marketplace version mismatch: {rel}')
-            source = plugins[0].get('source')
-            if source != './' and source != {'source':'local', 'path':'./'}:
-                errors.append(f'invalid marketplace path: {rel}')
-    for rel in REQUIRED_RESOURCES:
-        if not (root / rel).is_file():
-            errors.append(f'missing required resource: {rel}')
-    found = {p.parent.name for p in (root / 'skills').glob('*/SKILL.md')}
-    if found != SKILLS:
-        errors.append(f'invalid skill set: {sorted(found)}')
-    for name in SKILLS:
-        path = root / 'skills' / name / 'SKILL.md'
-        if not path.is_file():
-            errors.append(f'missing skill: {name}')
-            continue
-        text = path.read_text(encoding='utf-8')
-        front = re.match(r'\A---\n(.*?)\n---\n', text, re.S)
-        if not front or f'name: {name}\n' not in front.group(1) + '\n' or not re.search(r'^description: .+', front.group(1), re.M):
-            errors.append(f'invalid skill frontmatter: {name}')
-        ui = path.parent / 'agents/openai.yaml'
-        if not ui.is_file() or '$' + name not in ui.read_text(encoding='utf-8'):
-            errors.append(f'missing UI invocation metadata: {name}')
-    for path in sorted(root.rglob('*')):
-        rel = path.relative_to(root)
-        if any(p in {'.git', '.test-work', '__pycache__'} for p in rel.parts):
-            continue
-        if path.is_symlink():
-            errors.append(f'symlink: {rel}')
-            continue
-        if not path.is_file():
-            continue
-        if path.name.startswith(('.env', 'private_')) or path.name in {'auth.json', '.DS_Store'} or path.suffix == '.jsonl':
-            errors.append(f'forbidden file: {rel}')
-        if path.suffix not in {'.md', '.json', '.yaml', '.yml', '.py', '.mjs', '.js', '.css', '.html', '.svg', '.txt'}:
-            continue
-        try:
-            content = path.read_text(encoding='utf-8')
-        except UnicodeError:
-            errors.append(f'non UTF-8 source: {rel}')
-            continue
+        if rel == '.claude-plugin/marketplace.json' and plugin.get('version') != version:
+            errors.append(f'marketplace version mismatch: {rel}')
+        if plugin.get('source') != source:
+            errors.append(f'invalid marketplace path: {rel}')
+
+
+def check_texts(root, files, texts, errors):
+    # Compare paths with the inventory instead of opening links outside the package.
+    members = set(files)
+    for rel in files:
+        members.update(rel.parents)
+    for rel, content in texts.items():
         if re.search(r'/(?:Users|home)/[^/\s"\')]+|/Volumes/\d+/', content):
             errors.append(f'personal absolute path: {rel}')
         if re.search(r'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----', content):
             errors.append(f'possible secret: {rel}')
-        if path.suffix != '.md':
+        if rel.suffix.lower() != '.md':
             continue
         # Only inline Markdown file links; not a full Markdown parser or URL checker.
         content = re.sub(r'```.*?```', '', content, flags=re.S)
         for raw in re.findall(r'\[[^\]]*\]\(([^)]+)\)', content):
             target = raw.strip().strip('<>')
-            parsed = urlparse(target)
+            try:
+                parsed = urlparse(target)
+            except ValueError:
+                errors.append(f'invalid link: {rel}')
+                continue
             if parsed.scheme or not parsed.path:
                 continue
-            dest = (path.parent / unquote(parsed.path)).resolve()
+            dest = Path(os.path.normpath(root / rel.parent / unquote(parsed.path)))
             if not dest.is_relative_to(root):
                 errors.append(f'outside package: {rel} -> {target}')
-            elif not dest.exists():
+            elif dest.relative_to(root) not in members:
                 errors.append(f'missing link: {rel} -> {target}')
-    return errors
+
+
+def validate(root):
+    root = Path(root).resolve()
+    errors = []
+    files, texts = inventory(root, errors)
+    check_manifests(files, texts, errors)
+    for rel in REQUIRED_RESOURCES:
+        if not files.get(Path(rel)):
+            errors.append(f'missing required resource: {rel} (absent or empty)')
+    check_skills(files, texts, errors)
+    check_texts(root, files, texts, errors)
+    return sorted(errors)
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
