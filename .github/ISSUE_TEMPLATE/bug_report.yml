@@ -1,0 +1,56 @@
+name: Bug 反馈 / Bug report
+description: 说明如何复现问题及实际结果。 / Report unexpected behavior and how to reproduce it.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        可用中文或英文填写。Issue 将公开显示，请使用虚构数据，移除截图和日志中的私人信息及凭据。
+
+        Write in Chinese or English. Issues are public. Use fictional data and remove private information and credentials from screenshots and logs.
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及范围 / Affected areas
+      multiple: true
+      options:
+        - pm-define
+        - pm-prototype
+        - pm-deliver
+        - 安装与更新 / Installation and updates
+        - 交接与包检查 / Handoff and package checks
+        - 离线示例 / Offline demo
+        - 文档 / Documentation
+        - 其他 / Other
+  - type: input
+    id: environment
+    attributes:
+      label: 版本与运行环境 / Version and environment
+      description: 请提供已知的 GeorgePM 版本或提交、操作系统及相关工具版本。 / Include the GeorgePM version or commit, OS and relevant tool versions if known.
+      placeholder: GeorgePM vX.Y.Z, macOS, Codex CLI / Claude Code / Chrome
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      description: 从哪个文件、技能或命令开始？按顺序列出操作和示例输入。 / Start with the file, skill or command, then list the steps and sample input.
+      placeholder: |
+        1. 打开 examples/meeting-room/demo.html / Open examples/meeting-room/demo.html
+        2. 选择房间和时段 / Select a room and time slot
+        3. 提交预约 / Submit the booking
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果 / Expected behavior
+      description: 你希望看到什么？如有相关验收编号，请一并提供。 / What did you expect? Include the acceptance criterion ID if available.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果 / Actual behavior
+      description: 实际发生了什么？可附脱敏后的报错或截图。 / What happened instead? You can include a redacted error message or screenshot.
+    validations:
+      required: true
