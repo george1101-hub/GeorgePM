@@ -1,0 +1,47 @@
+name: 功能建议 / Feature request
+description: 说明使用场景和希望改进的地方。 / Suggest a change and explain how it would help.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        可用中文或英文填写。Issue 将公开显示，请使用虚构数据，移除截图和日志中的私人信息及凭据。
+
+        Write in Chinese or English. Issues are public. Use fictional data and remove private information and credentials from screenshots and logs.
+  - type: textarea
+    id: problem
+    attributes:
+      label: 使用场景与困难 / Use case and problem
+      description: 谁在做什么？目前哪一步最费时或容易出错？ / Who is doing what? Which step takes extra effort or leads to mistakes?
+      placeholder: 交付前，测试人员需要逐条比对两版验收标准。 / Before handoff, testers compare two versions of the acceptance criteria by hand.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的改进 / Proposed change
+      description: 希望 GeorgePM 怎样帮助你完成这一步？ / How should GeorgePM help with this step?
+      placeholder: 按编号列出新增、修改和删除的验收标准。 / List added, changed and removed criteria by ID.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 验收示例 / Example outcome
+      description: 举一个可以验证改进是否有效的例子。 / Give an example that would show the change works.
+      placeholder: 只修改 AC-004 时，结果中只列出这一项。 / If only AC-004 changes, the result lists just that criterion.
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及范围 / Affected areas
+      multiple: true
+      options:
+        - pm-define
+        - pm-prototype
+        - pm-deliver
+        - 安装与更新 / Installation and updates
+        - 交接与包检查 / Handoff and package checks
+        - 离线示例 / Offline demo
+        - 文档 / Documentation
+        - 其他 / Other
