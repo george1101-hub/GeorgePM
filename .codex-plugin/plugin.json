@@ -1,7 +1,7 @@
 {
   "name": "georgepm",
-  "version": "0.2.0",
-  "description": "GeorgePM：从需求定义、交互原型到研发交付的三阶段产品经理工作流。",
+  "version": "0.3.0",
+  "description": "从 PRD 到交互原型和研发验收，按编号核对需求、状态与交付差异。Product requirements, interactive prototypes and engineering handoffs.",
   "author": {
     "name": "George"
   },
@@ -9,9 +9,23 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "GeorgePM",
-    "shortDescription": "需求定义、交互原型与研发交付，三个 Skill 串起产品工作流",
+    "shortDescription": "用三个 Skill 定义需求、评审原型、核对研发交付",
     "developerName": "George",
-    "category": "Productivity"
+    "category": "Productivity",
+    "longDescription": "从新想法起草 PRD，按现有原型做局部迭代，或让研发和测试按编号追查原始验收。含离线会议室示例、交接检查工具与评审组件。可分别使用，支持中英文请求。",
+    "websiteURL": "https://github.com/george1101-hub/GeorgePM",
+    "composerIcon": "./assets/georgepm-logo.png",
+    "logo": "./assets/georgepm-logo.png",
+    "screenshots": [
+      "./docs/images/meeting-room.png",
+      "./docs/images/stage2-sandbox-split.png"
+    ],
+    "defaultPrompt": [
+      "梳理当前需求，标出会影响验收的待决项。",
+      "只迭代已确认的交互原型，并验证异常与恢复路径。",
+      "依据原型和有效决议准备研发及测试交接。"
+    ],
+    "brandColor": "#205B41"
   },
   "repository": "https://github.com/george1101-hub/GeorgePM"
 }

@@ -26,9 +26,9 @@
 
 ## 包能力与图片边界
 
-GeorgePM v0.1.0 提供 `pm-define`、`pm-prototype`、`pm-deliver` 三个 Skill。配图补充了沙盒布局与线框扩展路线的介绍，没有增加第四个 Skill；独立线框生产器及一键转换器不在本包内。
+GeorgePM 提供 `pm-define`、`pm-prototype`、`pm-deliver` 三个 Skill。配图补充了沙盒布局与线框扩展路线的介绍，没有增加第四个 Skill；独立线框生产器及一键转换器不在本包内。
 
-图片说明与 Skill 指引不能替代真实宿主安装、浏览器交互、来源保真或生产服务验证。会议室的三阶段文字契约见 [示例目录](../examples/meeting-room/README.md)。
+图片说明与 Skill 指引不能替代真实宿主安装、浏览器交互、来源保真或生产服务验证。会议室的三阶段资料与独立离线交互见 [示例目录](../examples/meeting-room/README.md)。
 
 ## 图片来源
 
@@ -36,3 +36,7 @@ GeorgePM v0.1.0 提供 `pm-define`、`pm-prototype`、`pm-deliver` 三个 Skill�
 - 线框图：1600 × 1040，来自原创 HTML 介绍页的浏览器渲染，是布局示意，非独立线框转换器输出。
 
 图片遵循本仓库 MIT 许可。两图不代表 GeorgePM 公开包已完成宿主安装或跨客户端端到端验收。
+
+## v0.3.0 离线示例
+
+[首页预约截图](images/meeting-room.png) 来自本包 [demo.html](../examples/meeting-room/demo.html) 的 Chromium 本地渲染。视口 1280 × 800，完整页面截图包含视口下方内容。示例中的姓名、会议室和时间均为虚构测试数据。它演示产品交互，不展示评审工作台。

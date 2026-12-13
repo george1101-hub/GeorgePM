@@ -1,153 +1,72 @@
 # GeorgePM
 
-**从需求定义、交互原型到研发交付，一个插件、三个 Skill。**
+**把一个产品需求从评审稿带到可操作的原型，再交给研发和测试。**
 
-GeorgePM 将三阶段产品工作流整理成可复用的指引和模板，面向使用 AI 辅助产品设计的产品经理、独立开发者与小团队。默认中文，跟随用户语言。当前版本 v0.2.0，工作流同步至 2026-11-11。
+[English](README.en.md) · [离线示例](examples/meeting-room/README.md) · [复盘改进](docs/retrospective.md) · [版本记录](CHANGELOG.md) · [验证范围](VALIDATION.md)
 
-| 阶段 | Skill | 输入 | 输出 |
-| --- | --- | --- | --- |
-| ① 需求定义 | `pm-define` | 想法、项目已知信息或迭代需求 | 通过脑暴与追问收敛的 PRD、逻辑与边界、待确认项 |
-| ② 交互原型 | `pm-prototype` | 已确认 PRD、设计系统或原型基线 | Demo 展示、评审原型、UI 工作任务清单 |
-| ③ 研发交付 | `pm-deliver` | 最终原型、有效决议、PRD | 开发与测试交付规格，可供各岗位 AI 读取的项目资料库 |
+GeorgePM v0.3.0 提供三个可独立使用的 Skill。适合产品经理、设计师、开发和测试共同维护同一版需求。可以直接从一处修改或一个问题开始，不必每次重做整个流程。
 
-每个 Skill 可以独立使用，也能顺序交接。阶段切换以用户授权为准；完成文档不自动意味着评审通过、服务接入或生产验收。
+## 先试一个会出错的预约
 
-## v0.2.0 更新
+下载并解压后，用浏览器直接打开 [demo.html](examples/meeting-room/demo.html)。在「松间」预约 **11:00–12:00** 会遇到冲突。把开始时间改成 **11:30**，上一场恰好结束，这次就能预约。再取消下午的预约，看原时段能否重新使用。刷新恢复初始记录。
 
-本版同步作者 2026-11-11 的本地三阶段规则，仍保留三个独立 Skill：
+![离线会议室示例，左侧选择时段，右侧核对日程和预约记录](docs/images/meeting-room.png)
 
-- 需求定义：按角色、设备与页面/组件明确迭代范围，区分原型不展示、生产删除、后台配置与演示示例值。
-- 交互原型：附工作台结构合同、真实规则审计、手机预览样式和共享注释箭头；按实际字体、路由、缩放及定位效果检查。
-- 研发交付：分别记录八态的原型表现、实现状态、交付要求及证据，按编号追溯沿用与撤销，补充长文阅读边界。
+这个例子里，“相邻时段允许创建”叫作 **AC-004**。从 [需求规则](examples/meeting-room/stage1-prd.md) 可以追到 [表单与状态](examples/meeting-room/stage2-contract.md)，再到 [交付验收](examples/meeting-room/stage3-delivery.md)。示例模拟单人操作，真实并发、权限与持久化另行验证。
 
-[同步范围与资源](docs/workflow-update.md) 说明公共适配及依赖；[变更记录](CHANGELOG.md) 列出版本差异。旧介绍截图保留原日期，仅用于说明布局。
+## 按现在的工作选入口
 
-## 三个阶段如何协作
+| 入口 | 适合什么情况 | 可以直接这样问 |
+| --- | --- | --- |
+| [pm-define](skills/pm-define/SKILL.md) | 想法收敛、PRD、只审需求或增量变更 | 只审这版 PRD，找出“建议”被写成硬限制的地方，给出会被误拦的例子。 |
+| [pm-prototype](skills/pm-prototype/SKILL.md) | 新建原型、局部交互与评审工作台 | 只修确认弹窗的取消与重开，保留原有样式和其他页面，复测键盘与同页定位。 |
+| [pm-deliver](skills/pm-deliver/SKILL.md) | 交付规格、验收、已有资料问答或交付复盘 | 根据当前交付资料回答 AC-004 是否已在服务端验证，引用文件和原文，缺证据时直接指出。 |
 
-### 阶段一：脑暴与追问，完成 PRD
+需求阶段按已知材料澄清边界。完整原型阶段提供演示、评审原型和 UI 工作任务清单，页面树、产品画布与说明卡共享编号。交付阶段按产品、设计、开发、测试共用的版本组织可供 AI 读取的项目资料。各岗位都可以据此查规则、看界面和追溯验收。工具间的自动同步需另行配置。
 
-从项目已知信息出发，通过脑暴梳理想法，再围绕缺口追问，确认业务流程能否闭环、各类状态如何衔接，以及权限、异常和范围边界。已经明确的内容直接继承；尚无依据的内容保留为假设或待确认项。
+![作者既有工作流的脱敏评审原型，页面树、产品画布与三类说明](docs/images/stage2-sandbox-split.png)
 
-这一阶段完成可评审的 PRD 需求文档，让后续设计、开发和测试依据同一份需求推进。
+上图来自作者 2026 年 10 月 23 日的真实原型，经脱敏处理。[配图说明](docs/visual-examples.md) 另有线框布局示意。完整评审外壳由模型按工作台规范生成，离线会议室页面仅演示业务交互。
 
-### 阶段二：把需求变成可体验、可评审的原型
+## 安装
 
-阶段二采用下图所示的沙盒形式，围绕当前已确认范围组织三个部分：
+[公开仓库](https://github.com/george1101-hub/GeorgePM) · [GitHub 已发布版本](https://github.com/george1101-hub/GeorgePM/releases/latest)
 
-| 部分 | 用途 |
-| --- | --- |
-| **Demo 展示** | 展示完整用户流程和交互反馈，便于理解产品如何使用；模拟数据与未接入服务保留标注。 |
-| **评审原型** | 通过页面路由、产品画布及需求说明、测试要点、开发说明，对照界面核对规则、状态和边界。 |
-| **UI 工作任务清单** | 按页面、组件、可见状态和本轮改动拆出设计工作，关联位置与需求编号，便于分工和跟进。 |
+要试指定版本，请使用该版本解压后的根目录，保留隐藏目录。下方的 `/absolute/path/to/GeorgePM` 换成包含 `plugin.json` 的实际路径。若已经有同名来源，先确认它指向的版本，避免同时加载同名 Skill。
 
-三部分服务于同一套需求与原型，保持规则、编号和变更一致；纯接口、存储或计算规则归入对应规格说明。
-
-### 阶段三：对接开发与测试，形成 AI 项目资料库
-
-以最终原型和已确认需求为基础，整理当前范围内的链路流程图、业务规则、状态变化、异常处置、边界定义、数据依赖、验收标准及实现差距，形成研发与测试可以使用的交付资料。默认以自包含 HTML 呈现，并保留需求、规则和验收之间的关联。
-
-这套资料也可以作为项目的 **AI 项目资料库**：产品、设计、开发、测试等岗位可将同一版本的文档及关联资料交给各自的 AI 工具，在遇到不确定的点时，询问具体页面、流程或规则。这里的资料库是随项目交付、供人和 AI 读取的资料集合。
-
-### 让各岗位的 AI 围绕同一份项目信息协作
-
-设计可以询问某个状态应展示什么；开发可以核对触发条件、权限和异常分支；测试可以追问验收前置、边界值和失败后的预期表现。回答应引用对应文档、章节或需求/验收编号；资料中缺失或冲突的内容，先列为待确认，由负责人确认后回写当前资料。
-
-向下一个岗位或 AI 工具交接时，带上当前版本、有效决议、相关编号和未决项。各方沿用同一份项目事实，减少重复解释，也便于后续 AI 工具之间传递上下文。自动连接不同工具需要另外配置；阶段三资料本身不代表生产功能已经实现或验收通过。
-
-## 阶段二长什么样
-
-### 高保真沙盒：页面、画布与说明一起评审
-
-![阶段二排行榜页真实原型脱敏截图：左侧页面路由、中央排行榜画布、右侧三类说明，无弹窗](docs/images/stage2-sandbox-split.png)
-
-真实原型脱敏截图，来自作者 2026-10-23 正式原型排行榜页，无弹窗（来源摘要 `d840aa23`）。顶部保留 demo、需求评审、UI list 模式；左侧页面路由、中央产品画布与右侧“需求说明、测试要点、开发说明”共同构成评审分屏。品牌、业务文本与媒体已替换；左侧路由匿名为“一级页面、二级页面、三级页面”，保留原层级与选中状态。原有布局、尺寸、颜色和字体保留。
-
-### 线框稿分支：先看结构，再细化视觉
-
-![阶段二线框稿分支布局示意：左侧页面路由、中央线框画布、画布外备注与组件关联箭头](docs/images/stage2-wireframe-branch.png)
-
-线框稿与高保真原型是两条产物路线：可以从已确认 PRD 直接做线框，也可以从已有原型只读派生。左侧页面路由用于切换页面与状态；中央线框画布保留页面结构，规则备注放在画布外，用箭头指向对应组件。
-
-第一张为真实原型脱敏截图，第二张为原创会议室预约**布局示意图**。线框图用于介绍扩展工作流；当前版本仍包含三个 Skill，未捆绑独立线框生产器或一键转换工具。[查看配图说明](docs/visual-examples.md)。
-
-## 快速开始
-
-本仓库提供 Skill 源码和兼容插件清单，尚不代表已进入任何官方插件商店。无需 API Key、MCP 服务或作者的私人环境；原型真实验证需要宿主具备浏览器工具。随包工作台审计脚本需要 Node.js 与可用的 Playwright；不自动下载依赖或浏览器。
-
-### 从 GitHub 安装
-
-仓库：[george1101-hub/GeorgePM](https://github.com/george1101-hub/GeorgePM)
-
-Codex 添加仓库来源：
+**Codex CLI**
 
 ```sh
-codex plugin marketplace add george1101-hub/GeorgePM
+codex plugin marketplace add "/absolute/path/to/GeorgePM"
+codex plugin add georgepm@georgepm-marketplace
 ```
 
-Claude Code 添加仓库来源并安装：
-
-```text
-/plugin marketplace add george1101-hub/GeorgePM
-/plugin install georgepm@georgepm-marketplace
-```
-
-下载：[最新发布包](https://github.com/george1101-hub/GeorgePM/releases/latest)。下面保留本地安装方式。
-
-### Codex
-
-在支持 repo marketplace 的 Codex 环境，将下载或克隆后的仓库作为本地来源添加：
+**Claude Code CLI**
 
 ```sh
-codex plugin marketplace add /absolute/path/to/GeorgePM
+claude plugin marketplace add "/absolute/path/to/GeorgePM"
+claude plugin install georgepm@georgepm-marketplace
 ```
 
-然后按当前客户端的插件入口安装 GeorgePM，并在新聊天测试。仓库提供 `.agents/plugins/marketplace.json`；具体入口与可用性取决于客户端。也可把需要的 `skills/pm-*` 目录完整复制到宿主支持的 Skill 目录，保留 `references/`、`assets/`、`scripts/` 和 `agents/`。
+从 GitHub 添加来源时，可把第一条命令里的路径换成 `george1101-hub/GeorgePM`，拿到的是远端内容。安装后在新会话里选择对应技能。在 Codex 中也可以输入 `$pm-define`、`$pm-prototype` 或 `$pm-deliver`。
 
-```text
-使用 $pm-define，帮我梳理一个共享会议室预约工具的需求。
-使用 $pm-prototype，按已确认的 PRD 做桌面 Web 原型，仅本地演示。
-使用 $pm-deliver，把这个最终原型整理为研发交付规格。
-```
+只用一个 Skill 时，将 `skills/` 下相应的完整目录放入宿主支持的位置，保留该目录的参考资料、样式和脚本。跨阶段检查和示例只随完整包提供。插件本身不绑定特定模型、不额外要求 API 密钥，不会自动部署或对外发送资料。
 
-### Claude Code
+参考 [OpenAI 插件打包说明](https://developers.openai.com/plugins/build/plugins) 和 [Claude Code 插件安装说明](https://code.claude.com/docs/en/plugins/install)。自有仓库分发与官方商店收录是不同渠道。
 
-仓库同时提供 `.claude-plugin/plugin.json` 与本地 marketplace。在支持该命令的客户端，使用完整的本地仓库路径：
+## 检查交接有没有漏项
 
-```text
-/plugin marketplace add /absolute/path/to/GeorgePM
-/plugin install georgepm@georgepm-marketplace
-```
-
-通过技能列表选择需求定义、交互原型或研发交付，或自然语言说明当前阶段。两类客户端的打包结构有官方文档依据，当前版本尚未完成真实宿主安装与跨客户端端到端试用；静态校验不能证明安装成功。
-
-## 看一个例子
-
-[会议室预约契约走读](examples/meeting-room/README.md) 用同一条需求展示三阶段如何衔接，包含明确的模拟和待验证标记。它是文档示例，**不包含可运行预约应用、真实截图或生产实现**。
-
-模板在各 Skill 的 `references/` 下。建议项目按 `stage1/`、`stage2/`、`stage3/` 和 `HANDOFF.md` 存放；实际路径服从用户选择。插件不创建或强制使用作者本机目录。
-
-## 包内与边界
-
-- 内置：分批澄清、范围继承、稳定需求 ID、覆盖表、工作台合同与审计脚本、共享注释实现、阅读边界样式、真实验证记录和原型到规格追溯。
-- 不捆绑：私人记忆、现有业务项目源码、原始品牌与业务素材、账号、密钥、模型 SDK、外部组件库或生命周期 hooks；介绍页仅展示脱敏截图。
-- 不自动执行：公开发布、真实支付、服务写入、全局安装或替用户发送消息。
-- 每个阶段保留已确认、建议默认、待产品确认、待技术确认、已测与未测的区别。
-
-## 验证
-
-Python 3.10+，仅标准库：
+在完整包根目录使用 Python 3.10 或以上版本，无需安装第三方模块。
 
 ```sh
+python3 scripts/check_handoff.py --example
 python3 scripts/validate_package.py
-python3 -m unittest discover -s tests -v
 ```
 
-验证器检查清单一致性、Skill/引用结构及明显隐私风险；不替代人工审查、模型行为测试或真实浏览器验收。实测范围见 [VALIDATION.md](VALIDATION.md)。
+第一条命令检查示例的 **2 条需求、6 条验收**，并输出三份文档的摘要。它能发现编号错挂、验收漏传以及同一编号的前置、操作或预期发生变化。按 [交接检查说明](docs/handoff-check.md) 标记自己的 Markdown 表格后，也可以检查自己的项目。第二条检查插件清单、资源、相对链接与部分敏感信息模式。
 
-## 来源、许可与贡献
+工作台审计需要已安装的 Node.js、Playwright 和浏览器，不自动下载。详见 [审计说明](skills/pm-prototype/references/visual-rule-audit.md) 与 [复测命令](VALIDATION.md)。表格一致、原型模拟、真实服务验收分别记录。
 
-本公开稿依据作者已有三阶段工作流重新整理，移除项目专属规则和本机依赖；没有捆绑第三方 Skill、运行库或原始业务素材，介绍截图已脱敏。说明见 [来源与边界](docs/provenance.md)。本仓库代码、文档与原创示例统一使用 [MIT License](LICENSE)。未来引入第三方资源时需逐项保留来源与许可。
+## 贡献与许可
 
-提交改进时附触发场景、当前问题、预期结果与验证范围。请勿上传真实用户数据、内部业务文件或凭据。
-
-官方打包参考：[OpenAI 插件打包](https://developers.openai.com/plugins/build/plugins)、[Claude Code 插件参考](https://code.claude.com/docs/en/plugins-reference)。GitHub 发布与插件市场上架是不同事项；本次只分发 GitHub 仓库。
+提交改进时附可复现的操作、预期、实际结果和影响范围。请用虚构数据，避免上传私人资料或凭据。[来源说明](docs/provenance.md) · [MIT License](LICENSE)

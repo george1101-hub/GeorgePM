@@ -10,6 +10,12 @@ from urllib.parse import unquote, urlparse
 
 SKILLS = {'pm-define', 'pm-prototype', 'pm-deliver'}
 REQUIRED_RESOURCES = (
+    'scripts/check_handoff.py',
+    'docs/handoff-check.md',
+    'examples/meeting-room/demo.html',
+    'examples/meeting-room/stage1-prd.md',
+    'examples/meeting-room/stage2-contract.md',
+    'examples/meeting-room/stage3-delivery.md',
     'skills/pm-prototype/assets/mobile-preview-frame.css',
     'skills/pm-prototype/references/workbench-shell-contract.json',
     'skills/pm-prototype/references/scroll-isolation.md',
@@ -138,11 +144,19 @@ def check_manifests(files, texts, errors):
             return {}
         return value
 
+    portable = load('plugin.json')
+    if portable.get('$schema') != 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json':
+        errors.append('invalid portable plugin schema')
+    # This package keeps presentation settings in one compatibility overlay.
+    if 'extensions' in portable:
+        errors.append('unexpected portable extensions; check for shadowed Codex metadata')
     a = load('.codex-plugin/plugin.json')
     b = load('.claude-plugin/plugin.json')
-    for key in ('name', 'version', 'skills', 'license'):
-        if a.get(key) != b.get(key):
+    for key in ('name', 'version', 'description', 'author', 'repository', 'license'):
+        if not portable.get(key) or portable[key] != a.get(key) or portable[key] != b.get(key):
             errors.append(f'manifest mismatch: {key}')
+    if a.get('skills') != b.get('skills'):
+        errors.append('manifest mismatch: skills')
     if a.get('name') != 'georgepm' or a.get('skills') != './skills/':
         errors.append('invalid plugin identity/skills path')
     version = a.get('version')

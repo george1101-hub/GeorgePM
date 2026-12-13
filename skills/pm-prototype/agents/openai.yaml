@@ -1,4 +1,4 @@
 interface:
   display_name: "GeorgePM · 交互原型"
-  short_description: "把确认需求转成交互原型，内置评审说明、标注和验证边界"
-  default_prompt: "使用 $pm-prototype 完成当前项目的交互原型，依据现有材料执行并标明待确认项。"
+  short_description: "把确认需求做成可交互原型，按页面和状态核查异常、标注与恢复路径"
+  default_prompt: "使用 $pm-prototype，按已确认的范围制作交互原型，验证成功、异常与恢复路径并标出演示边界。"

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title description">
+  <title id="title">GeorgePM</title>
+  <desc id="description">An original letter G mark with three connected dots representing requirements, prototyping, and engineering handoff.</desc>
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="#17262C"/>
+  <path d="M345 184 A122 122 0 1 0 356 296 H270" fill="none" stroke="#F0F5EF" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M298 414 H402" fill="none" stroke="#769399" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="298" cy="414" r="13" fill="#F3A08A"/>
+  <circle cx="350" cy="414" r="13" fill="#8DB9CE"/>
+  <circle cx="402" cy="414" r="13" fill="#A7CFA7"/>
+</svg>

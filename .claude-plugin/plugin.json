@@ -1,7 +1,7 @@
 {
   "name": "georgepm",
-  "version": "0.2.0",
-  "description": "GeorgePM：从需求定义、交互原型到研发交付的三阶段产品经理工作流。",
+  "version": "0.3.0",
+  "description": "从 PRD 到交互原型和研发验收，按编号核对需求、状态与交付差异。Product requirements, interactive prototypes and engineering handoffs.",
   "author": {
     "name": "George"
   },

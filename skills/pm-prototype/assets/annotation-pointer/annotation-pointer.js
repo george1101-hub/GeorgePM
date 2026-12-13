@@ -154,9 +154,17 @@
       const changed=initialized && (scopeKey!==scope || mode!==lastMode || platform!==lastPlatform);
       if(changed){clearSelection();lastHostId=host;}
       else if(!initialized){active=platform==='H5' && host!=null ? String(host) : null;lastHostId=host;}
-      else if(options.getActiveId && host!==lastHostId){active=host==null ? null : String(host);lastHostId=host;if(platform!=='H5' && active)startWeb(active);}
+      else if(options.getActiveId && host!==lastHostId){
+        lastHostId=host;
+        if (host==null) clearSelection();
+        else {active=String(host);if(platform!=='H5')startWeb(active);}
+      }
       initialized=true;scope=scopeKey;lastMode=mode;lastPlatform=platform;
       const items=getItems(), viewport=resolve(options.viewport), frame=resolve(options.frame);
+      // A modal may disappear without changing route or host selection.
+      // An offscreen but still mounted target remains eligible for scrolling.
+      if (active !== null && !items.some(item => item.id === active && eligible(item))) clearSelection();
+      if (hover !== null && !items.some(item => item.id === hover && eligible(item))) hover = null;
       trackDocs(mode==='review' ? items : []);setDocHighlight(mode==='review' ? items : []);
       updateObserved([viewport,frame,...items.map(targetOf)]);
       const liveIds=new Set(items.map(x=>x.id));

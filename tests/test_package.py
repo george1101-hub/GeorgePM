@@ -39,6 +39,15 @@ class PackageValidation(unittest.TestCase):
         manifest['version'] = '0.0.0' if manifest['version'] != '0.0.0' else '0.0.1'
         p.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
         self.assertTrue(any('manifest mismatch' in e for e in validator.validate(self.root)))
+    def test_portable_manifest_and_overlay_must_agree(self):
+        path = self.root / 'plugin.json'
+        original = json.loads(path.read_bytes())
+        for key, value in (('version', '99.0.0'), ('author', None), ('extensions', {'com.openai': {}}),
+                           ('$schema', ''), ('name', 'other')):
+            with self.subTest(key=key):
+                path.write_text(json.dumps({**original, key: value}))
+                self.assertTrue(validator.validate(self.root))
+
     def test_marketplace_version_mismatch_rejected(self):
         p = self.root / '.claude-plugin/marketplace.json'
         manifest = json.loads(p.read_text())

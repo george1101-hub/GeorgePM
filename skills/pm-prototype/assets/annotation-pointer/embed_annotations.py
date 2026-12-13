@@ -117,11 +117,15 @@ def resources(directory):
 
 def boot_source(adapter, custom_host):
     action = 'installSandbox' if adapter == 'sandbox' else 'installDocs'
-    missing = "if(!window.AnnotationPointerHost)throw new Error('Annotation embedding: --host-script must define window.AnnotationPointerHost');" if custom_host or adapter == 'docs' else ''
+    if custom_host or adapter == 'docs':
+        prepare = "if(!window.AnnotationPointerHost)throw new Error('Annotation embedding: --host-script must define window.AnnotationPointerHost');"
+    else:
+        # Expose the exact default host consumed by the shared adapter to the audit.
+        prepare = "if(!window.AnnotationPointerHost)window.AnnotationPointerHost={};"
     return ("(function(){'use strict';"
             "if(!window.AnnotationAdapters)throw new Error('Annotation embedding: adapters did not load');"
-            + missing + "window.annotationPointers=window.AnnotationAdapters." + action
-            + "(window.AnnotationPointerHost||{});})();")
+            + prepare + "window.annotationPointers=window.AnnotationAdapters." + action
+            + "(window.AnnotationPointerHost);})();")
 
 
 def tag(identity, kind, body, sha=None, json_type=False):
@@ -153,8 +157,8 @@ def embed(text, adapter, shared, host=None, source_name=None):
         raise ValueError('DOCS requires --host-script with explicit existing getters')
     if host is not None and re.search(r'</\s*script\b', host, re.I):
         raise ValueError('host script contains an inline closing script tag')
-    original_sha = digest(text.encode('utf-8'))
     clean = strip_owned(text)
+    original_sha = digest(clean.encode('utf-8'))
     head = list(re.finditer(r'</head\s*>', clean, re.I))
     body = list(re.finditer(r'</body\s*>', clean, re.I))
     if len(head) != 1 or len(body) != 1 or head[0].start() > body[0].start():
@@ -175,8 +179,8 @@ def embed(text, adapter, shared, host=None, source_name=None):
     if old:
         try:
             previous = json.loads(old[0]['body'])
-            manifest['sourceFile'] = source_filename(previous.get('sourceFile', source_name))
-            manifest['sourceSha256'] = previous.get('sourceSha256', original_sha)
+            if isinstance(previous, dict) and previous.get('sourceSha256') == original_sha:
+                manifest['sourceFile'] = source_filename(previous.get('sourceFile', source_name))
         except (ValueError, TypeError):
             pass
     css = shared['annotation-pointers-style']
@@ -211,6 +215,11 @@ def check(text, adapter, shared, host=None):
         return {'ok': False, 'errors': errors or ['invalid resource manifest']}
     if manifest.get('tool') != VERSION or manifest.get('adapter') != adapter:
         errors.append('tool/adapter manifest mismatch')
+    try:
+        if manifest.get('sourceSha256') != digest(strip_owned(text).encode('utf-8')):
+            errors.append('source document differs from the embedded source digest')
+    except ValueError as exc:
+        errors.append(str(exc))
     metadata = parsed.records[MANIFEST][0]
     if metadata['tag'] != 'script' or metadata['attrs'] != {'id': MANIFEST, 'type': 'application/json'}:
         errors.append('unexpected manifest tag/attributes')
@@ -229,6 +238,8 @@ def check(text, adapter, shared, host=None):
         if declared_resources.get(identity) != {'file': expected['file'], 'sha256': expected['sha256']}:
             errors.append('manifest resource mismatch: ' + identity)
     has_host = manifest.get('hostSha256') is not None
+    if host is not None and not has_host:
+        errors.append('requested --host-script is absent')
     if has_host:
         records = parsed.records.get(HOST, [])
         if parsed.counts.get(HOST) != 1 or len(records) != 1:
@@ -270,7 +281,7 @@ def main(argv=None):
     parser.add_argument('--adapter', required=True, choices=['sandbox', 'docs'])
     parser.add_argument('--host-script', type=Path)
     parser.add_argument('--output', '--new', dest='output', type=Path, help='new work-copy path; must not already exist')
-    parser.add_argument('--check', action='store_true', help='check resource bytes/order/boot only; no writes')
+    parser.add_argument('--check', action='store_true', help='check source digest, resource bytes, order and boot without writing')
     args = parser.parse_args(argv)
     try:
         source = guard_path(args.html, 'input')

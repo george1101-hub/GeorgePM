@@ -1,0 +1,52 @@
+# GeorgePM
+
+[中文](README.md) · [Example](examples/meeting-room/README.md) · [Validation](VALIDATION.md) · [MIT license](LICENSE)
+
+GeorgePM v0.3.0 gives a product team three skills for writing requirements, reviewing interactive prototypes and handing specifications to engineering and QA. Start at the stage that matches your question. Prompts can be in English. The detailed templates and the example UI are in Chinese.
+
+| Skill | Try asking |
+| --- | --- |
+| [pm-define](skills/pm-define/SKILL.md) | Review this PRD for ambiguous rules. Show one user action that would expose each ambiguity. Leave the draft unchanged. |
+| [pm-prototype](skills/pm-prototype/SKILL.md) | Fix just the cancel dialog. Preserve the surrounding UI and check that reopening it does not restore stale highlights. |
+| [pm-deliver](skills/pm-deliver/SKILL.md) | Trace AC-004 to the current specification. Which outcomes were simulated and which have service-level evidence? |
+
+## Try the offline example
+
+Extract the package and open [demo.html](examples/meeting-room/demo.html) in a browser. In the first room, try booking 11:00–12:00. The existing reservation ends at 11:30, so the app reports a conflict and keeps your input. Change the start to 11:30. The two intervals now touch and the booking succeeds. Reload to reset the demo.
+
+![The meeting-room demo with a time selector and a list of bookings](docs/images/meeting-room.png)
+
+Follow AC-004 from the [PRD](examples/meeting-room/stage1-prd.md) through the [prototype map](examples/meeting-room/stage2-contract.md) to the [handoff](examples/meeting-room/stage3-delivery.md). This example runs in memory. It covers one interaction flow. The full review workbench is described [separately](docs/visual-examples.md).
+
+## Use the local package
+
+Replace the quoted path with the extracted directory containing `plugin.json`, including its hidden folders. Choose the commands for your host.
+
+**Codex CLI**
+
+```sh
+codex plugin marketplace add "/absolute/path/to/GeorgePM"
+codex plugin add georgepm@georgepm-marketplace
+```
+
+**Claude Code CLI**
+
+```sh
+claude plugin marketplace add "/absolute/path/to/GeorgePM"
+claude plugin install georgepm@georgepm-marketplace
+```
+
+For the [public repository](https://github.com/george1101-hub/GeorgePM), use `george1101-hub/GeorgePM` in place of the path. Its current release may differ from your local package. See the [OpenAI packaging guide](https://developers.openai.com/plugins/build/plugins) and [Claude Code installation guide](https://code.claude.com/docs/en/plugins/install). You can also copy an individual skill with its entire directory into a supported skills location.
+
+## Verify a handoff
+
+Use Python 3.10+ at the package root. These checks use only the standard library.
+
+```sh
+python3 scripts/check_handoff.py --example
+python3 scripts/validate_package.py
+```
+
+The [optional handoff checker](docs/handoff-check.md) reads marked Markdown tables in workflow order. It checks requirement, acceptance and event links, then compares inherited Given, When and Then text. Missing links and unexpected changes produce a nonzero exit status. Human review is still needed to establish whether the rules are correct and the service works.
+
+Browser tests require an existing Playwright installation and Chromium. The package includes no model runtime, account credentials or automatic publisher.
