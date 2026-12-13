@@ -1,3 +1,11 @@
+# 自动验证与版本记录
+
+## GitHub Actions 自动测试
+
+[GeorgePM Tests](https://github.com/george1101-hub/GeorgePM/actions/workflows/tests.yml) 在推送分支或标签、打开或更新拉取请求时运行，也可在 Actions 页面手动选择分支运行。仓库内的 [工作流配置](.github/workflows/tests.yml) 只申请只读权限，不发布版本。
+
+工作流会核对插件包和示例交接表，检查 JavaScript 语法，自动发现 Python 测试，再用 Chromium 验证注释定位、长表滚动与六种窗口下的预约流程。没有发现测试或有测试跳过时，整次检查失败。Playwright 包安装在运行器的临时目录中。Chromium、中文字体和系统依赖只安装在 GitHub 提供的运行器上。自动测试不包含桌面客户端安装或真实服务联调。
+
 # v0.3.0 验证范围 · 2026-12-13
 
 在本地使用 Python 3.12.13、Node.js 25.8.2 及 Chromium 复测。用例既包含正常路径，也包含必须被拒绝的输入或页面。

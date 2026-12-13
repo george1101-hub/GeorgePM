@@ -1,5 +1,7 @@
 # GeorgePM
 
+[![GeorgePM Tests](https://github.com/george1101-hub/GeorgePM/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/george1101-hub/GeorgePM/actions/workflows/tests.yml)
+
 [中文](README.md) · [Example](examples/meeting-room/README.md) · [Validation](VALIDATION.md) · [MIT license](LICENSE)
 
 GeorgePM v0.3.0 gives a product team three skills for writing requirements, reviewing interactive prototypes and handing specifications to engineering and QA. Start at the stage that matches your question. Prompts can be in English. The detailed templates and the example UI are in Chinese.

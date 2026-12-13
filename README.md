@@ -1,5 +1,7 @@
 # GeorgePM
 
+[![GeorgePM Tests](https://github.com/george1101-hub/GeorgePM/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/george1101-hub/GeorgePM/actions/workflows/tests.yml)
+
 **把一个产品需求从评审稿带到可操作的原型，再交给研发和测试。**
 
 [English](README.en.md) · [离线示例](examples/meeting-room/README.md) · [复盘改进](docs/retrospective.md) · [版本记录](CHANGELOG.md) · [验证范围](VALIDATION.md)
