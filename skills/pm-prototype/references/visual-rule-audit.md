@@ -34,6 +34,20 @@ mapping结构见`visual-rule-audit.schema.json`。可含`readyGlobals`、`viewpo
 
 Expected里的单值可写`{"$rule":"docs.title_group_margin_top"}`引用`--rules`中字段。Expected不能从被测页面反推；用户覆盖应在项目映射中记录来源、替代字段和验证范围。
 
+### 开始前与读报告
+
+- 每个 case 使用唯一、非空的 `id`，`clause` 写明规则依据。省略 `viewports` 时运行 1600×900。显式提供时至少列出一组正整数宽高。每个动作只执行一个操作，连续操作拆成多个数组项。
+- 先按 [映射结构](visual-rule-audit.schema.json) 检查文件，再看运行结果。脚本在启动浏览器前解析 `$rule` 并校验实际断言。报错路径如 `toolbar.expected.css.font-size`，可直接定位到 case 和字段。
+- 退出码 `0` 表示有实际执行且通过，`1` 表示检查未通过或审计中断，`2` 表示参数、输入、映射或浏览器启动出错。先核对退出码和本次报告中的 `status`。映射解析或浏览器启动出错时会写入 `ERROR` 及 `error`，参数不全、输出与输入重合时不写文件。
+- 某个宽度未命中分支会保留 `NOT_APPLICABLE` 行，所有宽度都没跑到的 case 列入 `uncoveredCases`。存在有效执行时，需逐项解释没跑到的分支或补测。全部分支跳过会报 `NO_APPLICABLE_CASES`，不能据此验收。
+
+### 断言边界
+
+- 样式映射至少包含一条有效断言。`css` 使用 CSS 属性原名，如 `font-size`。值可为数字、字符串、非空候选数组或比较对象。比较对象只支持 `equals`、`min`、`max`、`contains`（字面子串）、`notContains`（不区分大小写的正则）。浏览器读到空属性值时报告 `MISSING_CSS_PROPERTY`，检查拼写与当前状态后再测。
+- `box` 可测 `width/height/x/y/top/right/bottom/left`，也可加 `min` 或 `max` 前缀，如 `maxHeight`。`children` 只统计有布局面积的直接子元素。`count:0` 可明确要求零项。`sameRow:true` 或 `equalWidths:true` 未找到可测子元素时失败。要核对多个控件是否都在场，请同时写明 `count`。单独提供 `rowCenterTolerance` 不会执行同行断言。
+- `viewport-fit` 会合并 `chrome` 列表与 `expected.chrome` 中的选择器。任一目标缺失会报告 `MISSING_CHROME_TARGET`。例如 `"chrome":{"#toolbar":{"fontSize":"16px"}}` 放在 `expected` 内即可核字号。
+- `documentation` 按页面与页签组合检查卡片。某个组合没有卡片或卡片缺少对应的 ID 时，报告内会指出该页面与页签，避免其他组合有内容就掩盖漏测。
+
 ### case接口
 
 - `styles`：`selector,pseudo?,expected:{css:{"font-size":11,"font-family":{"notContains":"mono"}},box:{minHeight:44}}`。可用expected.children:{count,equalWidths,sameRow}检查等宽页签/标题同行。全部匹配的可见元素都测；includeHidden可显式包含折叠元素。CSS条件支持数值、字符串、候选数组及equals/min/max/contains/notContains。

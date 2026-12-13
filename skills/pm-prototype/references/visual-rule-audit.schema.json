@@ -34,10 +34,14 @@
             "minimum": 1
           },
           "actions": {
-            "type": "array"
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/action"
+            }
           }
         }
-      }
+      },
+      "minItems": 1
     },
     "setup": {
       "type": "array",
@@ -70,19 +74,23 @@
       "type": "object",
       "properties": {
         "call": {
-          "type": "string"
+          "type": "string",
+          "pattern": "\\S"
         },
         "args": {
           "type": "array"
         },
         "click": {
-          "type": "string"
+          "type": "string",
+          "pattern": "\\S"
         },
         "hover": {
-          "type": "string"
+          "type": "string",
+          "pattern": "\\S"
         },
         "key": {
-          "type": "string"
+          "type": "string",
+          "pattern": "\\S"
         },
         "waitMs": {
           "type": "number",
@@ -114,7 +122,7 @@
           ]
         }
       },
-      "anyOf": [
+      "oneOf": [
         {
           "required": [
             "call"
@@ -145,7 +153,13 @@
             "resize"
           ]
         }
-      ]
+      ],
+      "additionalProperties": false,
+      "dependentRequired": {
+        "args": [
+          "call"
+        ]
+      }
     },
     "case": {
       "type": "object",
@@ -157,11 +171,11 @@
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1
+          "pattern": "\\S"
         },
         "clause": {
           "type": "string",
-          "minLength": 1
+          "pattern": "\\S"
         },
         "kind": {
           "enum": [
@@ -181,10 +195,12 @@
           }
         },
         "minWidth": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "maxWidth": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "expected": {
           "type": "object",
@@ -224,16 +240,19 @@
           }
         },
         "selector": {
-          "type": "string"
+          "type": "string",
+          "pattern": "\\S"
         },
         "pseudo": {
           "type": "string"
         },
         "cssTolerance": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "tolerance": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "fixtureRemainingWidth": {
           "type": "number",
@@ -270,7 +289,19 @@
             "required": [
               "selector",
               "expected"
-            ]
+            ],
+            "properties": {
+              "expected": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/rule"
+                  },
+                  {
+                    "$ref": "#/$defs/styles"
+                  }
+                ]
+              }
+            }
           }
         },
         {
@@ -368,10 +399,327 @@
               "frame",
               "port",
               "expected"
-            ]
+            ],
+            "properties": {
+              "chrome": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              },
+              "expected": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/rule"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "fitInside": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/rule"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      },
+                      "hostNoOverflow": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/rule"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      },
+                      "localOverflow": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/rule"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      },
+                      "chrome": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/rule"
+                          },
+                          {
+                            "type": "object",
+                            "minProperties": 1,
+                            "propertyNames": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/$defs/rule"
+                                },
+                                {
+                                  "type": "object",
+                                  "minProperties": 1,
+                                  "properties": {
+                                    "fontSize": {
+                                      "$ref": "#/$defs/match"
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
           }
         }
       ]
+    },
+    "rule": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "$rule": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": false
+    },
+    "match": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/rule"
+        },
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/match"
+          }
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "properties": {
+            "equals": {
+              "$ref": "#/$defs/match"
+            },
+            "min": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/rule"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "max": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/rule"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "contains": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/rule"
+                },
+                {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              ]
+            },
+            "notContains": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/rule"
+                },
+                {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "children": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "count": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/rule"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ]
+        },
+        "equalWidths": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/rule"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
+        "sameRow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/rule"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
+        "rowCenterTolerance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/rule"
+            },
+            {
+              "type": "number",
+              "minimum": 0
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "count"
+          ]
+        },
+        {
+          "required": [
+            "sameRow"
+          ],
+          "properties": {
+            "sameRow": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/rule"
+                },
+                {
+                  "const": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "required": [
+            "equalWidths"
+          ],
+          "properties": {
+            "equalWidths": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/rule"
+                },
+                {
+                  "const": true
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "styles": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "css": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/rule"
+            },
+            {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/match"
+              }
+            }
+          ]
+        },
+        "box": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/rule"
+            },
+            {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {
+                "pattern": "^(width|height|x|y|top|right|bottom|left|(min|max)(Width|Height|X|Y|Top|Right|Bottom|Left))$"
+              },
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/rule"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "children": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/rule"
+            },
+            {
+              "$ref": "#/$defs/children"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
     }
   }
 }
