@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>会议室预约 · GeorgePM 离线示例</title>
+<style>
+  :root {
+    --ink: #192a22; --muted: #536357; --line: #d6ded6; --edge: #859789;
+    --paper: #fffefa; --canvas: #f2f5ef; --tint: #e9f3e9;
+    --pine: #235c43; --deep: #154631; --error: #a03224; --blush: #fff1e9;
+    --sand: #f7ebd7; --umber: #774e23;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--canvas); color: var(--ink);
+    font: 15px/1.55 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  h1, h2, p, ol { margin: 0; }
+  h1 { font-size: 30px; letter-spacing: -.03em; }
+  h2 { font-size: 19px; line-height: 1.4; }
+  button, select { cursor: pointer; min-height: 44px; font: inherit; color: inherit; }
+  button {
+    border: 1px solid transparent; background: none; border-radius: 9px;
+    padding: 0 12px; font-size: 14px; font-weight: 600;
+  }
+  button:hover { background: var(--canvas); }
+  :focus-visible { outline: 3px solid var(--pine); outline-offset: 3px; }
+  svg { height: 19px; width: 19px; flex: none; }
+  .shell { width: min(1032px, 92%); margin-inline: auto; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .spread { justify-content: space-between; flex-wrap: wrap; }
+  .muted, small { color: var(--muted); font-size: 14px; }
+  header { background: var(--paper); border-bottom: 1px solid var(--line); }
+  header .shell { min-height: 68px; }
+  .brand { font-size: 18px; letter-spacing: -.035em; }
+  .mark { padding: 8px; background: var(--pine); color: var(--paper); border-radius: 10px; }
+  .intro { margin: 36px 0 24px; }
+  .intro p { margin-top: 5px; flex-wrap: wrap; gap: 4px 14px; }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%; background: var(--sand);
+    color: var(--umber); display: grid; place-items: center; font-weight: 650;
+  }
+  .grid { display: grid; gap: 22px; grid-template-columns: minmax(330px, 2fr) minmax(0, 3fr); align-items: start; }
+  .panel, dialog {
+    background: var(--paper); border-radius: 18px; border: 1px solid var(--line);
+    padding: 26px; box-shadow: 0 5px 18px #183f2710, 0 1px 2px #183f2708;
+  }
+  fieldset { min-inline-size: 0; border: 0; padding: 0; margin: 22px 0; }
+  legend, .times label { font-weight: 550; font-size: 14px; padding: 0; }
+  .room {
+    cursor: pointer; border: 1px solid var(--line); border-radius: 10px;
+    min-height: 52px; padding: 0 16px; margin-top: 9px;
+  }
+  .room:has(:checked) { background: var(--tint); border-color: var(--pine); font-weight: 650; }
+  input { width: 17px; height: 17px; margin: 0; accent-color: var(--pine); }
+  .times { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+  select {
+    display: block; margin-top: 7px; padding: 0 9px; border: 1px solid var(--edge);
+    border-radius: 9px; background: var(--paper); width: 100%; font-size: 16px;
+  }
+  [aria-invalid="true"] { border-color: var(--error); }
+  #feedback { color: var(--pine); font-size: 14px; padding-block: 12px; min-height: 52px; }
+  #feedback.error { color: var(--error); }
+  .primary { background: var(--pine); color: var(--paper); width: 100%; min-height: 48px; font-size: 16px; }
+  .primary:hover, .slot[aria-pressed="true"]:hover { background: var(--deep); }
+  .legend { gap: 14px; font-size: 13px; color: var(--muted); }
+  .legend span::before {
+    content: ""; display: inline-block; vertical-align: middle; width: 10px; height: 10px;
+    border: 1px solid var(--line); border-radius: 3px; margin-right: 5px;
+  }
+  .legend span:first-child::before { background: var(--sand); border-color: #dbbd95; }
+  .legend span:last-child::before { background: var(--pine); border-color: var(--pine); }
+  #slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 18px 0 12px; }
+  .slot { padding: 0; font-weight: 500; border-color: var(--line); }
+  .slot.taken { background: var(--sand); color: var(--umber); text-decoration: line-through; }
+  .slot[aria-pressed="true"] { background: var(--pine); color: var(--paper); }
+  .slot:hover { border-color: var(--pine); }
+  .slot:disabled { background: var(--canvas); color: var(--muted); cursor: default; }
+  .records { padding: 22px 0 9px; font-weight: 650; margin-top: 20px; border-top: 1px solid var(--line); }
+  ol { padding: 0; list-style: none; }
+  li { padding: 8px 0; border-top: 1px solid var(--line); }
+  li:first-child { border: 0; }
+  li small { display: block; }
+  li.cancelled strong { color: var(--muted); text-decoration: line-through; }
+  .action { border-color: var(--line); color: var(--pine); }
+  footer { padding: 20px 0 36px; }
+  dialog { width: min(400px, 92vw); color: var(--ink); }
+  dialog::backdrop { background: #13261d7a; }
+  dialog p { margin: 14px 0 26px; }
+  dialog .row { justify-content: flex-end; }
+  .danger, .danger:hover { background: var(--error); color: var(--paper); }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] { animation: enter 180ms ease-out; }
+    [aria-invalid="true"] { animation: warn 170ms ease-out; }
+    @keyframes enter { from { opacity: 0; transform: translateY(6px); } 75% { transform: translateY(-1px); } }
+    @keyframes warn { 30% { transform: translateX(-3px); } 65% { transform: translateX(3px); } }
+  }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .shell { max-width: 580px; }
+    .intro { margin: 20px 0; }
+    h1 { font-size: 24px; }
+    .panel { padding: 18px; }
+    fieldset { margin: 16px 0; }
+    .rooms { display: flex; gap: 10px; }
+    .room { padding: 0 8px; flex: 1; gap: 6px; min-height: 46px; }
+    .avatar { display: none; }
+    #slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 380px) {
+    .rooms { display: block; }
+    .intro, .intro .muted { font-size: 13px; }
+    .brand { font-size: 16px; }
+    header .row { gap: 6px; }
+    #reset { padding: 0 4px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="shell row spread">
+    <div class="row">
+      <span class="mark row"><svg aria-hidden="true" viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M8 2v3" />
+  <path d="M16 2v3" />
+  <rect x="3" y="3" width="18" height="18" rx="2" />
+  <path d="M3 9h18" />
+  <path d="M8 13h.01" />
+  <path d="M12 13h.01" />
+  <path d="M16 13h.01" />
+  <path d="M8 17h.01" />
+  <path d="M12 17h.01" />
+  <path d="M16 17h.01" />
+</svg></span>
+      <b class="brand">GeorgePM</b>
+      <span class="muted">离线示例</span>
+    </div>
+    <button class="row" id="reset"><svg aria-hidden="true" viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />
+</svg>重置示例</button>
+  </div>
+</header>
+<main class="shell">
+  <div class="intro row spread">
+    <div>
+      <h1>会议室预约</h1>
+      <p class="row muted"><span>2026 年 12 月 14 日 · 周一</span><span>模拟时间 09:30 · Asia/Shanghai</span></p>
+    </div>
+    <div class="row"><span class="avatar" aria-hidden="true">林</span><span class="muted">模拟身份</span><strong>林悦</strong></div>
+  </div>
+  <div class="grid">
+    <form class="panel" id="booking" aria-labelledby="heading" autocomplete="off">
+      <h2 id="heading">新建预约</h2>
+      <fieldset>
+        <legend>选择会议室</legend>
+        <div class="rooms">
+          <label class="room row"><input type="radio" name="room" value="松间" checked>松间会议室</label>
+          <label class="room row"><input type="radio" name="room" value="云栖">云栖会议室</label>
+        </div>
+      </fieldset>
+      <div class="times">
+        <div><label for="start">开始时间</label><select id="start" aria-describedby="feedback"></select></div>
+        <div><label for="end">结束时间</label><select id="end" aria-describedby="feedback"></select></div>
+      </div>
+      <p id="feedback" role="status"></p>
+      <button class="primary" type="submit">确认预约</button>
+    </form>
+    <section class="panel" aria-labelledby="schedule">
+      <div class="row spread">
+        <h2 id="schedule"></h2>
+        <div class="legend row"><span>已占用</span><span>已选</span></div>
+      </div>
+      <div id="slots" role="group" aria-label="快捷选择半小时时段"></div>
+      <p class="muted">点选开始时间可填入 30 分钟。划线时段已有预约。</p>
+      <div class="records row spread">预约记录<small id="count"></small></div>
+      <ol id="entries" aria-label="预约记录"></ol>
+      <p class="muted" id="empty" hidden>暂无预约，可选择任一未过期时段。</p>
+    </section>
+  </div>
+  <footer class="muted">本页只模拟当天的预约。数据仅保留在当前页面，刷新或重置可恢复初始记录。</footer>
+</main>
+<dialog aria-labelledby="question" aria-describedby="details">
+  <form method="dialog">
+    <h2 id="question">取消这场预约？</h2>
+    <p id="details"></p>
+    <div class="row">
+      <button class="action" value="back" autofocus>保留预约</button>
+      <button class="danger" value="cancel">确认取消</button>
+    </div>
+  </form>
+</dialog>
+<noscript>请在浏览器中启用 JavaScript 以体验本地预约流程。</noscript>
+<script>
+  "use strict";
+  // All times are minutes after midnight on the same simulated day in Shanghai.
+  const NOW = 570, ME = "林悦";
+  const initial = [
+    {room: "松间", start: 540, end: 600, owner: ME},
+    {room: "松间", start: 630, end: 690, owner: "陈晨"},
+    {room: "松间", start: 840, end: 900, owner: ME}
+  ];
+  let meetings, pending;
+  const byId = id => document.getElementById(id);
+  const form = byId("booking"), start = byId("start"), end = byId("end");
+  const slots = byId("slots"), entries = byId("entries"), dialog = document.querySelector("dialog");
+  const room = () => form.elements.room.value;
+  const schedule = () => meetings.filter(m => m.room === room()).sort((a,b) => a.start - b.start);
+  const label = n => String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0");
+  const range = m => label(m.start) + "–" + label(m.end);
+  const canCancel = m => m.owner === ME && m.start > NOW && !m.cancelled;
+  const overlap = (a, b) => schedule().find(m => !m.cancelled && a < m.end && m.start < b);
+
+  function feedback(text, invalid = []) {
+    for (const select of [start, end]) select.setAttribute("aria-invalid", String(invalid.includes(select)));
+    byId("feedback").classList.toggle("error", invalid.length > 0);
+    byId("feedback").textContent = text;
+  }
+
+  function renderSlots() {
+    const a = Number(start.value), b = Number(end.value);
+    for (const button of slots.children) {
+      const t = Number(button.value);
+      const taken = overlap(t, t + 30);
+      button.classList.toggle("taken", Boolean(taken));
+      button.setAttribute("aria-pressed", String(t >= a && t < b));
+      button.setAttribute("aria-label", label(t) + (t < NOW ? " 已过期" : taken ? " 已占用" : " 空闲"));
+    }
+  }
+
+  function render() {
+    byId("schedule").textContent = room() + " · 当日日程";
+    renderSlots();
+    const list = schedule();
+    byId("empty").hidden = Boolean(list.length);
+    byId("count").textContent = list.filter(m => !m.cancelled).length + " 场有效";
+    entries.replaceChildren();
+    for (const meeting of list) {
+      const li = document.createElement("li");
+      li.className = meeting.cancelled ? "row spread cancelled" : "row spread";
+      const title = document.createElement("div");
+      const time = document.createElement("strong");
+      time.textContent = range(meeting);
+      const owner = document.createElement("small");
+      owner.textContent = meeting.owner + (meeting.owner === ME ? "（我）" : "（同事）");
+      title.append(time, owner);
+      li.append(title);
+      if (canCancel(meeting)) {
+        const button = document.createElement("button");
+        button.className = "action";
+        button.textContent = "取消预约";
+        button.setAttribute("aria-label", "取消预约 " + range(meeting));
+        button.onclick = () => {
+          if (!canCancel(meeting)) return;
+          pending = meeting;
+          byId("details").textContent = meeting.room + "会议室 " + range(meeting) + "。确认后会释放该时段。";
+          dialog.showModal();
+        };
+        li.append(button);
+      } else {
+        const state = document.createElement("span");
+        state.className = "muted";
+        state.textContent = meeting.cancelled ? "已取消" : meeting.start <= NOW ? "已开始" : "他人预约";
+        li.append(state);
+      }
+      entries.append(li);
+    }
+  }
+
+  function preview() {
+    renderSlots();
+    const duration = Number(end.value) - Number(start.value);
+    feedback(duration > 0 ? "已选 " + duration + " 分钟。提交时检查时段冲突。" : "请检查起止时间。");
+  }
+
+  for (let t = 540; t <= 1080; t += 30) {
+    start.add(new Option(label(t), t));
+    end.add(new Option(label(t), t));
+    if (t === 1080) break;
+    const button = document.createElement("button");
+    button.className = "slot";
+    button.textContent = label(t);
+    button.value = t;
+    button.disabled = t < NOW;
+    button.onclick = () => {
+      start.value = t;
+      end.value = t + 30;
+      preview();
+      start.focus();
+    };
+    slots.append(button);
+  }
+  form.onchange = event => {
+    if (event.target.name === "room") render();
+    preview();
+  };
+  form.onsubmit = event => {
+    event.preventDefault();
+    const a = Number(start.value), b = Number(end.value);
+    if (a < NOW) return feedback("开始时间不能早于模拟时间 09:30。", [start]);
+    if (a >= b) return feedback("结束时间必须晚于开始时间。", [end]);
+    const existing = overlap(a, b);
+    if (existing) return feedback("时段冲突，" + range(existing) + " 已被预约。请调整时间。", [start, end]);
+    const created = {room: room(), start: a, end: b, owner: ME};
+    meetings.push(created);
+    render();
+    feedback("模拟预约成功，" + created.room + " " + range(created) + "。");
+  };
+
+  // A queued close event may arrive after another reservation's dialog has opened.
+  dialog.oncancel = () => { pending = null; };
+  dialog.querySelector("form").onsubmit = event => {
+    event.preventDefault();
+    const meeting = pending;
+    pending = null;
+    dialog.close();
+    if (event.submitter?.value !== "cancel" || !meeting || !canCancel(meeting)) return;
+    meeting.cancelled = true;
+    start.value = meeting.start;
+    end.value = meeting.end;
+    render();
+    feedback("已取消 " + range(meeting) + "，可重新预约。");
+    start.focus();
+  };
+
+  function reset() {
+    meetings = initial.map(m => ({...m}));
+    pending = null;
+    form.elements.room.value = "松间";
+    start.value = 690;
+    end.value = 720;
+    render();
+    preview();
+  }
+  byId("reset").onclick = () => { reset(); feedback("已恢复初始预约和模拟时间。"); };
+  reset();
+</script>
+<!-- Lucide 1.51.0 (calendar-days, rotate-ccw)
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</body>
+</html>
