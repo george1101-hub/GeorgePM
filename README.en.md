@@ -4,13 +4,25 @@
 
 [中文](README.md) · [Example](examples/meeting-room/README.md) · [Validation](VALIDATION.md) · [Contributing](#contributing) · [MIT license](LICENSE)
 
-GeorgePM v0.4.0 gives a product team three skills for writing requirements, reviewing interactive prototypes and handing specifications to engineering and QA. Start at the stage that matches your question. Prompts can be in English. The detailed templates and the example UI are in Chinese.
+GeorgePM v0.5.0 gives a product team three skills for writing requirements, reviewing interactive prototypes and handing specifications to engineering and QA. Start at the stage that matches your question. Prompts can be in English. The detailed templates and the example UI are in Chinese.
 
 | Skill | Try asking |
 | --- | --- |
 | [pm-define](skills/pm-define/SKILL.md) | Review this PRD for ambiguous rules. Show one user action that would expose each ambiguity. Leave the draft unchanged. |
 | [pm-prototype](skills/pm-prototype/SKILL.md) | Fix just the cancel dialog. Preserve the surrounding UI and check that reopening it does not restore stale highlights. |
 | [pm-deliver](skills/pm-deliver/SKILL.md) | Trace AC-004 to the current specification. Which outcomes were simulated and which have service-level evidence? |
+
+## Ask a short question
+
+Use the decision you need to choose a skill. The same booking example can lead to three different questions.
+
+- **pm-define** — “Someone proposed a ten-minute gap. The team agreed only to reword the warning. What changes in the PRD?”
+- **pm-prototype** — “The booking succeeded. Why does the same slot now show a conflict? Can this clip establish smooth motion?”
+- **pm-deliver** — “QA passed the old rule. Does that cover AC-004 after the booking boundary changed?”
+
+Review requests stay read-only. Translation, transcription and ordinary video edits do not start a product workflow. Existing commands, full deliverables and focused edits remain available.
+
+If a short question misses its skill, name it explicitly or merge the optional [project instructions](docs/project-routing.md) into your project's `AGENTS.md` or `CLAUDE.md`. Keep existing instructions. The plugin does not edit your settings. See [how Codex lists skills](https://learn.chatgpt.com/docs/build-skills).
 
 ## Try the offline example
 

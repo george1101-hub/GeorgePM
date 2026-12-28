@@ -12,6 +12,7 @@ SKILLS = {'pm-define', 'pm-prototype', 'pm-deliver'}
 REQUIRED_RESOURCES = (
     'scripts/check_handoff.py',
     'docs/handoff-check.md',
+    'docs/project-routing.md',
     'examples/meeting-room/demo.html',
     'examples/meeting-room/booking.mp4',
     'examples/meeting-room/stage1-prd.md',
@@ -92,6 +93,30 @@ def scalar(block, key, indent=''):
     return '' if value.lower() in {'null', '~', '|', '>'} else value
 
 
+def check_policy(ui, name, errors):
+    """Accept the default or a single block policy in this package's YAML subset."""
+    rows = [line for line in ui.splitlines()
+            if line.strip() and not line.lstrip().startswith('#')]
+    starts = [i for i, line in enumerate(rows) if re.match(r'^policy[ \t]*:', line)]
+    if not starts:
+        return
+    if len(starts) != 1 or not re.fullmatch(r'policy[ \t]*:[ \t]*(?:#.*)?', rows[starts[0]]):
+        errors.append(f'invalid invocation policy: {name}')
+        return
+    block = []
+    for row in rows[starts[0] + 1:]:
+        if not row.startswith(' '):
+            break
+        block.append(row)
+    # No inline mappings, nested policies or ambiguous duplicate values.
+    value = re.fullmatch(r' +allow_implicit_invocation[ \t]*:[ \t]*(true|false)[ \t]*(?:#.*)?',
+                         block[0], re.I) if len(block) == 1 else None
+    if not value:
+        errors.append(f'invalid invocation policy: {name}')
+    elif value[1].lower() == 'false':
+        errors.append(f'implicit invocation disabled: {name}')
+
+
 def check_skills(files, texts, errors):
     found = {p.parent.name for p in files if p.match('skills/*/SKILL.md') and len(p.parts) == 3}
     if found != SKILLS:
@@ -111,6 +136,12 @@ def check_skills(files, texts, errors):
         if (not scalar(block, 'display_name', '  ') or not scalar(block, 'short_description', '  ')
                 or not re.search(rf'\${re.escape(name)}(?![A-Za-z0-9_-])', prompt)):
             errors.append(f'missing or invalid UI invocation metadata: {name}')
+        # The package supports manual and automatic selection on both hosts.
+        # As with the other metadata checks, use the single-line YAML subset.
+        if front and (scalar(front[1], 'disable-model-invocation').lower() == 'true'
+                      or scalar(front[1], 'user-invocable').lower() == 'false'):
+            errors.append(f'skill invocation disabled: {name}')
+        check_policy(ui, name, errors)
 
 
 def check_artwork(interface, files, errors):

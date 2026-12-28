@@ -1,9 +1,17 @@
 ---
 name: pm-define
-description: 澄清产品想法、从访谈录音或文字提取待验证需求、起草或评审 PRD、核对需求变更与验收口径。Use for product discovery, requirements reviews and PRD updates. 仅产需求文本，已有原型的研发交付另由 pm-deliver 处理。
+description: 产品访谈或反馈中，哪些需求已定、哪些先不动？即使只有一段转写，也可只审范围与规则。 Decide what changes and what stays. 澄清产品想法、从访谈录音或文字提取待验证需求、起草或评审 PRD、核对需求变更与验收口径。Use for product discovery, requirements reviews and PRD updates. 仅产需求文本，已有原型的研发交付另由 pm-deliver 处理。
 ---
 
 # GeorgePM · 需求定义
+
+## 只判断需求取舍
+
+“这次收哪些？”“哪些先不动？”只要是在问产品范围或验收条件，即使只有一条反馈，也按现有材料回答。指出哪句话支持改动、哪条规则保持、哪些仍是建议。缺原稿时说明无法定位，保留已有编号，不补造条款。只问取舍时不启动整套访谈。明确要求“写 PRD”时仍走完整评审稿流程。
+
+单纯转写、翻译、润色或整理纪要不启动需求评审。问操作后的界面反馈时看交互，问研发交付稿有没有同步时核对交付。
+
+## 工作范围
 
 按用户语言回答。先判断要解决的决策，再选输出深度。使用已给材料、当前交接与有效版本，保留用户已定的选择。
 

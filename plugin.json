@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "georgepm",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "从 PRD 到交互原型和研发验收，按编号核对需求、状态与交付差异。Product requirements, interactive prototypes and engineering handoffs.",
   "author": {
     "name": "George"
