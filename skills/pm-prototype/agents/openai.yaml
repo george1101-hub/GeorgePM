@@ -1,4 +1,4 @@
 interface:
   display_name: "GeorgePM · 交互原型"
-  short_description: "把确认需求做成可交互原型，按页面和状态核查异常、标注与恢复路径"
-  default_prompt: "使用 $pm-prototype，按已确认的范围制作交互原型，验证成功、异常与恢复路径并标出演示边界。"
+  short_description: "制作和评审交互原型，结合页面或录屏核查异常、标注与恢复路径"
+  default_prompt: "使用 $pm-prototype，按已确认的范围制作或评审交互原型。核对成功、异常和恢复路径，区分录屏观察和实际复测。"

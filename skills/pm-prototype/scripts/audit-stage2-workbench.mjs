@@ -228,7 +228,14 @@ function add(viewport,c,actual,failures){report.rows.push({id:c.id,clause:c.clau
 async function check(page,c,viewport){
  const failures=[];let actual;
  if(c.kind==='styles'){
-  actual=await page.locator(c.selector).evaluateAll((es,o)=>es.filter(e=>o.includeHidden||e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0).map(e=>{const s=getComputedStyle(e,o.pseudo||null),b=e.getBoundingClientRect();return {id:e.id||e.getAttribute('data-node-id')||e.parentElement?.getAttribute('data-node-id')||e.getAttribute('data-requirement-id')||e.className,css:Object.fromEntries(Object.keys(o.expected.css||{}).map(k=>[k,s.getPropertyValue(k)])),box:{width:b.width,height:b.height,x:b.x,y:b.y,top:b.top,right:b.right,bottom:b.bottom,left:b.left},children:[...e.children].map(child=>{const r=child.getBoundingClientRect();return {width:r.width,height:r.height,cy:r.y+r.height/2,top:r.top,bottom:r.bottom};}).filter(r=>r.width>0&&r.height>0)};}),c);
+  actual=await page.locator(c.selector).evaluateAll((es,o)=>es.filter(e=>{
+   if(o.includeHidden)return true;
+   const box=e.getBoundingClientRect(),style=getComputedStyle(e);
+   if(!e.isConnected||!e.getClientRects().length||box.width<=0||box.height<=0||style.visibility==='hidden'||style.visibility==='collapse')return false;
+   // Visibility may be overridden by a descendant; ancestor opacity/display cannot.
+   for(let node=e;node;node=node.parentElement){const parentStyle=getComputedStyle(node);if(parentStyle.display==='none'||Number(parentStyle.opacity)===0)return false;}
+   return true;
+  }).map(e=>{const s=getComputedStyle(e,o.pseudo||null),b=e.getBoundingClientRect();return {id:e.id||e.getAttribute('data-node-id')||e.parentElement?.getAttribute('data-node-id')||e.getAttribute('data-requirement-id')||e.className,css:Object.fromEntries(Object.keys(o.expected.css||{}).map(k=>[k,s.getPropertyValue(k)])),box:{width:b.width,height:b.height,x:b.x,y:b.y,top:b.top,right:b.right,bottom:b.bottom,left:b.left},children:[...e.children].map(child=>{const r=child.getBoundingClientRect();return {width:r.width,height:r.height,cy:r.y+r.height/2,top:r.top,bottom:r.bottom};}).filter(r=>r.width>0&&r.height>0)};}),c);
   if(!actual.length)failures.push('NO_MATCHING_TARGET');for(const item of actual){const ex=c.expected.children;if(!ex)continue;if((ex.sameRow||ex.equalWidths)&&!item.children.length)failures.push(item.id+':NO_VISIBLE_CHILDREN');if(ex.count!==undefined&&item.children.length!==ex.count)failures.push(item.id+':CHILD_COUNT');if(ex.equalWidths&&item.children.some(r=>Math.abs(r.width-item.children[0].width)>(c.tolerance??1)))failures.push(item.id+':UNEQUAL_CHILD_WIDTHS');if(ex.sameRow&&item.children.some(r=>Math.abs(r.cy-item.children[0].cy)>(ex.rowCenterTolerance??3)))failures.push(item.id+':CHILDREN_NOT_SAME_ROW');}
   for(const item of actual){for(const [k,v] of Object.entries(c.expected.css||{}))if(item.css[k]==='')failures.push(item.id+':MISSING_CSS_PROPERTY '+k);else if(!match(item.css[k],v,c.cssTolerance??0.05))failures.push(item.id+':css '+k+' expected '+JSON.stringify(v)+' actual '+item.css[k]);for(const [k,v] of Object.entries(c.expected.box||{})){const min=k.startsWith('min'),max=k.startsWith('max'),name=min||max?k.slice(3,4).toLowerCase()+k.slice(4):k;if(!(min?item.box[name]>=v-(c.tolerance??1):max?item.box[name]<=v+(c.tolerance??1):number(item.box[name],v,c.tolerance??1)))failures.push(item.id+':box '+k+' expected '+v+' actual '+item.box[name]);}}
  }else if(c.kind==='flow'){
@@ -268,7 +275,11 @@ async function check(page,c,viewport){
   }if(!actual.length)failures.push('NO_MATCHING_PARAGRAPH');}
   finally{if(fixture)await page.locator('#'+fixture).evaluate(e=>e.remove()).catch(()=>{});}
  }else if(c.kind==='transition'){
-  actual=await page.evaluate(async o=>{const find=()=>document.querySelector(o.selector),original=find(),trigger=document.querySelector(o.trigger);if(!original||!trigger)return {missing:true};const angle=e=>{const v=getComputedStyle(e,o.pseudo||null).transform;if(v==='none')return 0;const m=new DOMMatrixReadOnly(v);return Math.atan2(m.b,m.a)*180/Math.PI;};const duration=parseFloat(getComputedStyle(original,o.pseudo||null).transitionDuration)*1000,before=angle(original),reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;trigger.click();const t0=performance.now(),samples=[];await new Promise(resolve=>{function frame(t){const e=find();samples.push({ms:t-t0,angle:e?angle(e):null,sameNode:e===original,connected:original.isConnected});if(t-t0<(o.expected.duration??140)+50)requestAnimationFrame(frame);else resolve();}requestAnimationFrame(frame);});return {before,duration,reduced,samples,stableNode:samples.every(s=>s.sameNode&&s.connected)};},c);
+  actual=await page.evaluate(async o=>{const find=()=>document.querySelector(o.selector),original=find(),trigger=document.querySelector(o.trigger);if(!original||!trigger)return {missing:true};const angle=e=>{const v=getComputedStyle(e,o.pseudo||null).transform;if(v==='none')return 0;const m=new DOMMatrixReadOnly(v);return Math.atan2(m.b,m.a)*180/Math.PI;};const before=angle(original),reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;trigger.click();const style=getComputedStyle(find()||original,o.pseudo||null),properties=style.transitionProperty.split(',').map(v=>v.trim()),durations=style.transitionDuration.split(',').map(v=>v.trim());
+   let duration=0;
+   // CSS repeats shorter time lists; the last property matching transform wins.
+   properties.forEach((property,index)=>{if(property==='transform'||property==='all'){const value=durations[index%durations.length];duration=parseFloat(value)*(value.endsWith('ms')?1:1000);}});
+   const t0=performance.now(),samples=[];await new Promise(resolve=>{function frame(t){const e=find();samples.push({ms:t-t0,angle:e?angle(e):null,sameNode:e===original,connected:original.isConnected});if(t-t0<(o.expected.duration??140)+50)requestAnimationFrame(frame);else resolve();}requestAnimationFrame(frame);});return {before,duration,reduced,samples,stableNode:samples.every(s=>s.sameNode&&s.connected)};},c);
   if(actual.missing)failures.push('MISSING_TRANSITION_TARGET');else{const ex=c.expected||{},tol=c.tolerance??1;if(!number(actual.before,ex.from??0,tol))failures.push('INITIAL_ANGLE');if(ex.stableNode!==false&&!actual.stableNode)failures.push('NODE_REPLACED_DURING_TRANSITION');if(!actual.reduced){if(!number(actual.duration,ex.duration??140,2))failures.push('TRANSITION_DURATION');const lo=Math.min(ex.from??0,ex.to??90),hi=Math.max(ex.from??0,ex.to??90);if(ex.intermediate!==false&&!actual.samples.some(s=>s.angle>lo+tol&&s.angle<hi-tol))failures.push('NO_VISIBLE_INTERMEDIATE_FRAME');}const last=actual.samples.at(-1);if(last&&!number(last.angle,ex.to??90,tol))failures.push('FINAL_ANGLE');}
  }else if(c.kind==='locatability'){
   const inspection=await page.evaluate(o=>{
@@ -309,8 +320,55 @@ async function check(page,c,viewport){
    if(item.expected&&ex.keyboardRequired!==false&&(item.role!=='button'||item.tabIndex<0))failures.push(item.id+':LOCATABLE_NOT_KEYBOARD_REACHABLE');
   }
  }else if(c.kind==='viewport-fit'){
-  actual=await page.evaluate(o=>{const frame=document.querySelector(o.frame),port=document.querySelector(o.port);if(!frame||!port)return {missing:true};const b=frame.getBoundingClientRect(),r=port.getBoundingClientRect(),s=getComputedStyle(port),l=r.left+port.clientLeft+parseFloat(s.paddingLeft),t=r.top+port.clientTop+parseFloat(s.paddingTop),w=port.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),h=port.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);return {frame:{left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height},port:{left:l,top:t,right:l+w,bottom:t+h,width:w,height:h,scrollWidth:port.scrollWidth,scrollHeight:port.scrollHeight,clientWidth:port.clientWidth,clientHeight:port.clientHeight},host:{width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight},chrome:(o.chrome||[]).map(selector=>{const e=document.querySelector(selector),s=e&&getComputedStyle(e);return {selector,missing:!e,fontSize:s?.fontSize,lineHeight:s?.lineHeight,transform:s?.transform};})};},c);
-  if(actual.missing)failures.push('MISSING_FRAME_OR_PORT');else{if(actual.frame.width<=0||actual.frame.height<=0||actual.port.width<=0||actual.port.height<=0)failures.push('ZERO_AREA_ACTIVE_FRAME_OR_PORT');const ex=c.expected||{},tol=c.tolerance??1,b=actual.frame,r=actual.port;if(ex.fitInside!==false&&(b.left<r.left-tol||b.right>r.right+tol||b.top<r.top-tol||b.bottom>r.bottom+tol))failures.push('AUTO_FRAME_OUTSIDE_ACTUAL_CENTRAL_PORT');if(ex.hostNoOverflow!==false&&(actual.host.scrollWidth>actual.host.width+tol||actual.host.scrollHeight>actual.host.height+tol))failures.push('HOST_SCROLL_OR_HORIZONTAL_OVERFLOW');if(ex.localOverflow&&!(r.scrollWidth>r.clientWidth+tol||r.scrollHeight>r.clientHeight+tol))failures.push('MANUAL_OVERFLOW_NOT_OWNED_BY_CENTRAL_PORT');for(const item of actual.chrome){if(item.missing){failures.push(item.selector+':MISSING_CHROME_TARGET');continue;}if(item.transform!=='none')failures.push(item.selector+':CHROME_SCALED_WITH_PRODUCT');const expected=ex.chrome?.[item.selector];if(expected?.fontSize!==undefined&&!match(item.fontSize,expected.fontSize,c.cssTolerance??0.05))failures.push(item.selector+':CHROME_FONT_CHANGED');}}
+  actual=await page.evaluate(async o=>{
+   const frame=document.querySelector(o.frame),port=document.querySelector(o.port);
+   if(!frame||!port)return {missing:true};
+   const controls=(o.chrome||[]).map(selector=>({selector,node:document.querySelector(selector)}));
+   // The browser accounts for clipping and scroll containers along the ancestor chain.
+   // A non-zero element rect alone survives even a fully collapsed outer panel.
+   const targets=new Set([frame,port,...controls.map(c=>c.node).filter(Boolean)]);
+   const intersections=new Map();
+   await new Promise((resolve,reject)=>{
+    const observer=new IntersectionObserver(entries=>{
+     for(const {target,intersectionRect:r} of entries)intersections.set(target,r.width>0&&r.height>0);
+     if(intersections.size===targets.size){
+      clearTimeout(timeout);
+      observer.disconnect();
+      resolve();
+     }
+    });
+    const timeout=setTimeout(()=>{
+     observer.disconnect();
+     reject(new Error('Timed out measuring viewport intersections'));
+    },3000);
+    for(const node of targets)observer.observe(node);
+   });
+   function visible(node){
+    if(!node?.isConnected||!intersections.get(node))return false;
+    const style=getComputedStyle(node);
+    if(style.visibility==='hidden'||style.visibility==='collapse')return false;
+    for(let current=node;current;current=current.parentElement){
+     const s=getComputedStyle(current);
+     if(s.display==='none'||Number(s.opacity)===0)return false;
+    }
+    return true;
+   }
+   const b=frame.getBoundingClientRect(),r=port.getBoundingClientRect(),s=getComputedStyle(port);
+   const l=r.left+port.clientLeft+parseFloat(s.paddingLeft),t=r.top+port.clientTop+parseFloat(s.paddingTop);
+   const w=port.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);
+   const h=port.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);
+   return {
+    frame:{visible:visible(frame),left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height},
+    port:{visible:visible(port),left:l,top:t,right:l+w,bottom:t+h,width:w,height:h,
+          scrollWidth:port.scrollWidth,scrollHeight:port.scrollHeight,clientWidth:port.clientWidth,clientHeight:port.clientHeight},
+    host:{width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight},
+    chrome:controls.map(({selector,node})=>{
+     const style=node&&getComputedStyle(node);
+     return {selector,missing:!node,visible:visible(node),fontSize:style?.fontSize,lineHeight:style?.lineHeight,transform:style?.transform};
+    })
+   };
+  },c);
+  if(actual.missing)failures.push('MISSING_FRAME_OR_PORT');else{if(!actual.frame.visible)failures.push('ACTIVE_FRAME_NOT_VISIBLE');if(!actual.port.visible)failures.push('CENTRAL_PORT_NOT_VISIBLE');if(actual.frame.width<=0||actual.frame.height<=0||actual.port.width<=0||actual.port.height<=0)failures.push('ZERO_AREA_ACTIVE_FRAME_OR_PORT');const ex=c.expected||{},tol=c.tolerance??1,b=actual.frame,r=actual.port;if(ex.fitInside!==false&&(b.left<r.left-tol||b.right>r.right+tol||b.top<r.top-tol||b.bottom>r.bottom+tol))failures.push('AUTO_FRAME_OUTSIDE_ACTUAL_CENTRAL_PORT');if(ex.hostNoOverflow!==false&&(actual.host.scrollWidth>actual.host.width+tol||actual.host.scrollHeight>actual.host.height+tol))failures.push('HOST_SCROLL_OR_HORIZONTAL_OVERFLOW');if(ex.localOverflow&&!(r.scrollWidth>r.clientWidth+tol||r.scrollHeight>r.clientHeight+tol))failures.push('MANUAL_OVERFLOW_NOT_OWNED_BY_CENTRAL_PORT');for(const item of actual.chrome){if(item.missing){failures.push(item.selector+':MISSING_CHROME_TARGET');continue;}if(!item.visible)failures.push(item.selector+':CHROME_NOT_VISIBLE');if(item.transform!=='none')failures.push(item.selector+':CHROME_SCALED_WITH_PRODUCT');const expected=ex.chrome?.[item.selector];if(expected?.fontSize!==undefined&&!match(item.fontSize,expected.fontSize,c.cssTolerance??0.05))failures.push(item.selector+':CHROME_FONT_CHANGED');}}
  }else if(c.kind==='routes'){
   actual=[];for(const route of c.routes||[]){
    await page.goto(pathToFileURL(html).href);await ready(page);await actions(page,[...(mapping.setup||[]),...(c.actions||[]),...(route.actions||[])],viewport);

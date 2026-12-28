@@ -43,9 +43,12 @@ Expected里的单值可写`{"$rule":"docs.title_group_margin_top"}`引用`--rule
 
 ### 断言边界
 
+- `styles` 默认只测有布局面积且实际显示的目标：排除 `visibility:hidden/collapse`、自身或祖先 `opacity:0`，以及不参与布局的节点。仅滚出视口的正常布局目标仍可测；子元素明确覆盖继承的 `visibility:hidden` 为 `visible` 时按实际显示判断。需要检查隐藏态样式时显式设置 `includeHidden:true`。默认筛选后没有目标会报告 `NO_MATCHING_TARGET`，不能用隐藏旧页的样式充当当前画面证据。
 - 样式映射至少包含一条有效断言。`css` 使用 CSS 属性原名，如 `font-size`。值可为数字、字符串、非空候选数组或比较对象。比较对象只支持 `equals`、`min`、`max`、`contains`（字面子串）、`notContains`（不区分大小写的正则）。浏览器读到空属性值时报告 `MISSING_CSS_PROPERTY`，检查拼写与当前状态后再测。
 - `box` 可测 `width/height/x/y/top/right/bottom/left`，也可加 `min` 或 `max` 前缀，如 `maxHeight`。`children` 只统计有布局面积的直接子元素。`count:0` 可明确要求零项。`sameRow:true` 或 `equalWidths:true` 未找到可测子元素时失败。要核对多个控件是否都在场，请同时写明 `count`。单独提供 `rowCenterTolerance` 不会执行同行断言。
+- `transition` 保留点击前起始角，并在触发后读取 after-change 样式的时长，按实际 `transform` 属性取值，匹配 `transition-property` 中最后一个 `transform` 或 `all`，并按 CSS 规则循环较短的时长列表；没有匹配属性时为 0。其他属性（如 `opacity`）的时长不能替代旋转时长。起始角、中间帧、终态及节点连接性继续分别检查。
 - `locatability` 逐个核对卡片、适配器条目及明确要求的 ID。卡片或条目的 ID 为空、重复、缺少对应项都会失败。`allowedMissingTargets` 只豁免指定 ID 的目标缺失，仍须有对应卡片和适配器条目。目标和祖先都必须显示，透明度为零或 `visibility:collapse` 时不可定位。仅滚出可见区的正常布局目标仍可定位。
+- `viewport-fit` 按 [激活画布合同](workbench-authoring.md) 核对映射中的中央端口、当前激活画布和所列工作台控件可见且有布局面积，通过浏览器检查与视口的有效交集，排除被上层滚动或裁剪容器完全裁掉、隐藏或透明的目标。有交集仍需另查局部裁切和其他元素遮挡。概览态可隐藏旧产品框，但 `frame` 必须映射到当前可见概览；不固定选择隐藏产品框。`fitInside:false` 仅允许中央手动溢出，不豁免可见性；故意检查隐藏态的样式请用 `styles` 的 `includeHidden:true`。
 - `viewport-fit` 会合并 `chrome` 列表与 `expected.chrome` 中的选择器。任一目标缺失会报告 `MISSING_CHROME_TARGET`。例如 `"chrome":{"#toolbar":{"fontSize":"16px"}}` 放在 `expected` 内即可核字号。数字字号使用 `cssTolerance`，默认 0.05，设为 0 可精确核对。
 - `documentation` 按页面与页签组合检查可见卡片。隐藏的旧页卡片不计入本页，主文隐藏按 `EMPTY_MAIN_TEXT` 处理。某个组合没有卡片或卡片缺少对应的 ID 时，报告内会指出该页面与页签，避免其他组合有内容就掩盖漏测。
 

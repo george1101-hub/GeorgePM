@@ -6,7 +6,7 @@
 
 [English](README.en.md) · [离线示例](examples/meeting-room/README.md) · [复盘改进](docs/retrospective.md) · [版本记录](CHANGELOG.md) · [验证范围](VALIDATION.md) · [贡献流程](#贡献与许可)
 
-GeorgePM v0.3.0 提供三个可独立使用的 Skill。适合产品经理、设计师、开发和测试共同维护同一版需求。可以直接从一处修改或一个问题开始，不必每次重做整个流程。
+GeorgePM v0.4.0 提供三个可独立使用的 Skill。适合产品经理、设计师、开发和测试共同维护同一版需求。可以直接从一处修改或一个问题开始，不必每次重做整个流程。
 
 ## 先试一个会出错的预约
 
@@ -15,6 +15,24 @@ GeorgePM v0.3.0 提供三个可独立使用的 Skill。适合产品经理、设�
 ![离线会议室示例，左侧选择时段，右侧核对日程和预约记录](docs/images/meeting-room.png)
 
 这个例子里，“相邻时段允许创建”叫作 **AC-004**。从 [需求规则](examples/meeting-room/stage1-prd.md) 可以追到 [表单与状态](examples/meeting-room/stage2-contract.md)，再到 [交付验收](examples/meeting-room/stage3-delivery.md)。示例模拟单人操作，真实并发、权限与持久化另行验证。
+
+## 看一段录屏，解释两次冲突
+
+[8.4 秒无声录屏](examples/meeting-room/booking.mp4)里，第二次和第三次提交的时间相同，结果却不同。把它和当前需求一起交给能读取视频的助手，问「哪次冲突是因为时间重叠？哪次是因为刚刚预约成功？给出时间点。哪些结论还需要服务端验证？」
+
+[用 GPT-6.3 Astra 评审访谈、录屏和长任务](docs/recording-review.md) · [查看三个时间点的答案](examples/meeting-room/README.md#读懂同一个时段的两次结果)。也可以只用文字和浏览器完成练习。
+
+## 追一条验收，看看哪一版改了规则
+
+在解压后的目录运行下面这条命令。只需 Python 3.10 或以上版本。
+
+```sh
+python3 scripts/check_handoff.py --example --trace AC-004 --baseline examples/meeting-room/previous-prd.md
+```
+
+示例旧稿把首尾相接算作冲突，现行稿允许创建。输出中的 `baseline.changes` 会列出变动的需求和验收字段，`trace.rows` 会标出 AC-004 在三份文档里的原文和行号。即使当下三份表都一致，你仍能发现相对旧稿的变化。
+
+也可以直接问「AC-004 为什么允许创建？给出需求、原型和交付依据，说明服务端还有什么没测。」[看交接示例](examples/meeting-room/README.md) · [用自己的资料比对](docs/handoff-check.md)
 
 ## 按现在的工作选入口
 

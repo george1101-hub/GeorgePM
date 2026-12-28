@@ -287,5 +287,126 @@ class WorkbenchAudit(unittest.TestCase):
         self.assertEqual(report['rows'][1]['actual'][0]['box']['height'], 80)
 
 
+    @BROWSER
+    def test_styles_only_measure_visible_targets_unless_requested(self):
+        self.html.write_text(PAGE + """
+        <script>window.setFixtureStyle = (target, parent) => {
+          document.querySelector('#frame').style.cssText = target;
+          document.querySelector('#port').style.cssText = parent;
+        };</script>""", encoding='utf-8')
+        scenarios = [
+            ('visible', '', '', False, 'PASS'),
+            ('hidden-target', 'visibility:hidden', '', False, 'FAIL'),
+            ('transparent-target', 'opacity:0', '', False, 'FAIL'),
+            ('hidden-parent', '', 'visibility:hidden', False, 'FAIL'),
+            ('transparent-parent', '', 'opacity:0', False, 'FAIL'),
+            ('collapsed-target', 'visibility:collapse', '', False, 'FAIL'),
+            ('explicit-hidden', 'visibility:hidden', '', True, 'PASS'),
+            ('visible-override', 'visibility:visible', 'visibility:hidden', False, 'PASS'),
+            ('offscreen-layout', 'margin-top:1000px', '', False, 'PASS'),
+        ]
+        cases = [style({'css': {'font-size': 14}}, name,
+                       includeHidden=include, actions=[{'call': 'setFixtureStyle', 'args': [target, parent]}])
+                 for name, target, parent, include, _ in scenarios]
+        rows = self.check({'cases': cases}, 'FAIL')['rows']
+        self.assertEqual([r['status'] for r in rows], [s[-1] for s in scenarios])
+        for row, scenario in zip(rows, scenarios):
+            self.assertEqual(row['failures'], [] if scenario[-1] == 'PASS' else ['NO_MATCHING_TARGET'])
+
+    @BROWSER
+    def test_transition_duration_matches_transform_property(self):
+        self.html.write_text("""<!doctype html><style>
+        #arrow { display:inline-block; transform:rotate(0deg); transition-timing-function:linear }
+        </style><button id="trigger" onclick="window.triggerTransition()">Open</button>
+        <span id="arrow">Arrow</span><script>
+        window.triggerTransition = () => {
+          const arrow = document.querySelector('#arrow');
+          if (window.afterDuration != null) arrow.style.transitionDuration = window.afterDuration;
+          arrow.style.transform = 'rotate(90deg)';
+        };
+        window.configureTransition = (properties, durations, initial, afterDuration) => {
+          const arrow = document.querySelector('#arrow');
+          arrow.style.transitionProperty = 'none';
+          arrow.style.transform = 'rotate(' + (initial || 0) + 'deg)';
+          void arrow.offsetWidth;
+          arrow.style.transitionProperty = properties;
+          arrow.style.transitionDuration = durations;
+          window.afterDuration = afterDuration;
+        };</script>""", encoding='utf-8')
+        scenarios = [
+            ('transform-second', 'opacity,transform', '20ms,140ms', 0, None, True, [], 140),
+            ('wrong-duration', 'opacity,transform', '140ms,70ms', 0, None, True, ['TRANSITION_DURATION'], 70),
+            ('transform-first', 'transform,opacity', '140ms,20ms', 0, None, True, [], 140),
+            ('cycled-duration', 'opacity,transform', '140ms', 0, None, True, [], 140),
+            ('all-before', 'all,transform', '20ms,140ms', 0, None, True, [], 140),
+            ('all-after', 'transform,all', '20ms,140ms', 0, None, True, [], 140),
+            ('no-transform', 'opacity', '140ms', 0, None, False, ['TRANSITION_DURATION'], 0),
+            ('wrong-initial', 'transform', '140ms', 45, None, True, ['INITIAL_ANGLE'], 140),
+            ('changed-after-click', 'transform', '20ms', 0, '140ms', True, [], 140),
+            ('wrong-after-click', 'transform', '140ms', 0, '70ms', True, ['TRANSITION_DURATION'], 70),
+        ]
+        cases = [dict(id=name, kind='transition', clause='Measure the transform transition itself',
+                      trigger='#trigger', selector='#arrow',
+                      actions=[{'call': 'configureTransition', 'args': [properties, durations, initial, after]}],
+                      expected={'duration': 140, 'from': 0, 'to': 90,
+                                'stableNode': True, 'intermediate': intermediate})
+                 for name, properties, durations, initial, after, intermediate, _, _ in scenarios]
+        rows = self.check({'cases': cases}, 'FAIL')['rows']
+        for row, scenario in zip(rows, scenarios):
+            with self.subTest(name=scenario[0]):
+                self.assertEqual(row['failures'], scenario[-2])
+                self.assertEqual(row['actual']['duration'], scenario[-1])
+
+
+
+    @BROWSER
+    def test_viewport_fit_detects_clipping_outside_the_port(self):
+        self.html.write_text(PAGE.replace('<div id="port">', '<div id="crop"><div id="port">') + """
+        </div><style>#crop { overflow:hidden }</style><script>
+        window.cropPort = height => { document.querySelector('#crop').style.height = height; };
+        </script>""", encoding='utf-8')
+        cases = [dict(fit({'#chrome': {'fontSize': 16}}), id=name, actions=[{'call': 'cropPort', 'args': [height]}])
+                 for name, height in [('open', '300px'), ('closed', '0px'), ('restored', '300px')]]
+        rows = self.check({'cases': cases}, 'FAIL')['rows']
+        self.assertEqual([row['failures'] for row in rows], [
+            [], ['ACTIVE_FRAME_NOT_VISIBLE', 'CENTRAL_PORT_NOT_VISIBLE'], []])
+
+    @BROWSER
+    def test_viewport_fit_requires_the_mapped_active_canvas_visible(self):
+        self.html.write_text(PAGE.replace('</div></div>', '</div><div id="overview">Overview</div></div>') + """
+        <style>#overview { display:none; height:80px }</style><script>
+        window.configureFit = (frameStyle, portStyle, chromeStyle, overview) => {
+          document.querySelector('#frame').style.cssText = frameStyle;
+          document.querySelector('#port').style.cssText = portStyle;
+          document.querySelector('#chrome').style.cssText = chromeStyle;
+          document.querySelector('#overview').style.display = overview ? 'block' : 'none';
+          if (overview) document.querySelector('#frame').style.display = 'none';
+        };</script>""", encoding='utf-8')
+        scenarios = [
+            ('visible', '', '', '', False, False, []),
+            ('hidden-frame', 'visibility:hidden', '', '', False, False, ['ACTIVE_FRAME_NOT_VISIBLE']),
+            ('transparent-frame', 'opacity:0', '', '', False, False, ['ACTIVE_FRAME_NOT_VISIBLE']),
+            ('transparent-port', '', 'opacity:0', '', False, False,
+             ['ACTIVE_FRAME_NOT_VISIBLE', 'CENTRAL_PORT_NOT_VISIBLE']),
+            ('hidden-toolbar', '', '', 'visibility:hidden', False, False, ['#chrome:CHROME_NOT_VISIBLE']),
+            ('active-overview', '', '', '', True, False, []),
+            ('manual-overflow', 'height:300px', 'overflow:auto', '', False, True, []),
+        ]
+        cases = []
+        for name, frame_style, port_style, chrome_style, overview, manual, _ in scenarios:
+            case = dict(fit({'#chrome': {'fontSize': 16}}), id=name,
+                        frame='#overview' if overview else '#frame',
+                        actions=[{'call': 'configureFit',
+                                  'args': [frame_style, port_style, chrome_style, overview]}])
+            if manual:
+                case['expected'].update(fitInside=False, localOverflow=True)
+            cases.append(case)
+        rows = self.check({'cases': cases}, 'FAIL')['rows']
+        for row, scenario in zip(rows, scenarios):
+            with self.subTest(name=scenario[0]):
+                self.assertEqual(row['failures'], scenario[-1])
+
+
+
 if __name__ == '__main__':
     unittest.main()

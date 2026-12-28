@@ -9,6 +9,30 @@ python3 scripts/check_handoff.py prd.md coverage.md
 python3 scripts/check_handoff.py prd.md coverage.md delivery.md
 ```
 
+## 按编号找原文
+
+```sh
+python3 scripts/check_handoff.py --example --trace AC-004
+python3 scripts/check_handoff.py --trace REQ-001 prd.md coverage.md delivery.md
+```
+
+只提供 PRD 也可以查。传入一个源稿中已定义的 REQ、AC 或 EP，按完整编号匹配。查 REQ 会带出所属的验收、事件和分行覆盖。查 AC 或 EP 会保留所属需求、该编号的定义和直接引用它的下游行，包括错挂行。只有实际提供的阶段才有结果。
+
+读取 `trace.requirement` 和 `trace.rows`。每行的 `stage`、`table`、`at`、`fields` 分别给出阶段、表名、文件名与行号、对应单元格。查询会在本地输出匹配行的全部列。只需检查一致性时省略 `--trace`。工具仍检查所有传入的表，其他编号有错时整体仍返回 FAIL。查不到源编号也会失败。
+
+## 看两版需求之间改了什么
+
+```sh
+python3 scripts/check_handoff.py --baseline previous-prd.md prd.md coverage.md delivery.md
+python3 scripts/check_handoff.py --example --baseline examples/meeting-room/previous-prd.md --trace AC-004
+```
+
+`--baseline` 接受一份单独的旧 PRD。工具先检查它的标记表，再用稳定编号比对新旧需求、验收和事件的所有表列。行顺序、列顺序和同一需求内 AC 列表的排列不影响结果。列名变化、正文变化、编号迁移都会显示。未标记段落和历史下游文件不在比对范围。
+
+`baseline` 包含旧稿文件名、摘要和 `changes`。每一项列出编号、变化类型（added / removed / modified）、变动列名与新旧位置。新增项没有旧位置，移除项没有新位置。差异清单不输出两版正文。删除编号只能说明它从现行表中消失，需核对撤销依据及仍在引用它的入口。
+
+**变更和错误分开看。** 新旧两版各自有效、当前三份文档一致时，结果可以是 PASS，同时列出变动。旧稿无效、当前交接漏项或验收文字冲突都会失败。对比 [示例旧稿](../examples/meeting-room/previous-prd.md) 时，应看到 REQ-001 的需求描述和 AC-004 的 Then 发生变化。结合 [交接示例](../examples/meeting-room/README.md) 判断授权、影响与回归范围。
+
 ## 只检查标记的现行表
 
 将标记原样放在对应表格前一行，可隔空行。下面各表在对应文件中只出现一次。表头顺序可调，可加业务列。示例见 [评审稿](../examples/meeting-room/stage1-prd.md)、[覆盖表](../examples/meeting-room/stage2-contract.md) 和 [交接片段](../examples/meeting-room/stage3-delivery.md)。

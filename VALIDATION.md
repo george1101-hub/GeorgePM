@@ -6,6 +6,40 @@
 
 工作流会核对插件包和示例交接表，检查 JavaScript 语法，自动发现 Python 测试，再用 Chromium 验证注释定位、长表滚动与六种窗口下的预约流程。没有发现测试或有测试跳过时，整次检查失败。Playwright 包安装在运行器的临时目录中。Chromium、中文字体和系统依赖只安装在 GitHub 提供的运行器上。自动测试不包含桌面客户端安装或真实服务联调。
 
+# v0.4.0 验证范围 · 2026-12-28
+
+在 Python 3.12.13、Node.js 25.8.2 和 Chromium 上运行。**60 项自动化测试全部通过，无跳过**，另有两组浏览器交互及六种窗口的预约回归。
+
+| 检查 | 观察结果 | 证据边界 |
+| --- | --- | --- |
+| 包结构 19 项 | 三个入口和清单一致，页面与录屏摘要对应示例说明。另通过技能依赖、Claude 插件与市场清单检查 | 未在两个桌面客户端重新安装 |
+| 交接 20 项 | 追溯 AC-004 返回 5 行。与练习旧稿比较，REQ-001 的需求列和 AC-004 的 Then 改变。错挂、未知编号和无效旧稿被拒绝 | 只核对标记表，批准状态需查决议 |
+| 注释嵌入 6 项和工作台 15 项 | 隐藏目标、透明画布和被外层完全裁掉的预览不能凭尺寸通过，恢复显示后重新通过。旋转按触发后生效的属性检查，能区分 70 ms 与 140 ms | 合成页面和指定映射。没有穷举遮挡、裁剪等视觉问题 |
+| Chromium 交互 | 注释关闭重开、定位及表格滚动通过。6 个窗口各通过 AC-001 至 006，连续三次提交的有效记录数为 3、4、4 | 只在本地模拟，未测试线上并发和重复请求 |
+
+**媒体试用单列，未计入 60 项。** 实际核对[无声录屏](examples/meeting-room/booking.mp4)的 2.0、4.5、7.0 秒画面，另由独立复核者读取片段。浏览器测试重新执行相应操作，不自动解读视频。用一段合成语音试验“间隔十五分钟只是建议，确定改提示”。能听原声的会话与仅收到转写的复核者都保留了原判定。后者只验证文字含义。音频未随包提供。
+
+[按场景试用](docs/recording-review.md)涵盖访谈、录屏、版本核对和长任务交接。未做跨模型对照、持续模式耐久或成本测试。结果不能推广到所有宿主、账号和真实访谈。
+
+## 复测
+
+包检查与交接检查仅用 Python 标准库。完整自动化测试还需 Node.js、已安装的 Playwright 和 Chromium。指定模块时使用已有 Playwright 的入口文件路径，例如其 `index.mjs`。本包不自动安装依赖。
+
+```sh
+python3 scripts/validate_package.py
+python3 scripts/check_handoff.py --example --trace AC-004 --baseline examples/meeting-room/previous-prd.md
+export STAGE2_PLAYWRIGHT_MODULE="/absolute/path/to/playwright/index.mjs"
+python3 -B -m unittest discover -s tests -v
+node tests/review-resources.mjs
+node tests/meeting-room.mjs
+```
+
+未设置环境变量时 Python 套件会跳过依赖真实浏览器的用例，检查输出中的 skipped 数量。两个独立 Node 测试也可直接解析已安装的 playwright 包。工作台脚本会执行被测页面的脚本，选择获准的本地页面与资源。它不提供通用的网络隔离。
+
+以下保留历次版本的验证记录。
+
+---
+
 # v0.3.0 验证范围 · 2026-12-13
 
 在本地使用 Python 3.12.13、Node.js 25.8.2 及 Chromium 复测。用例既包含正常路径，也包含必须被拒绝的输入或页面。
@@ -21,21 +55,6 @@
 | 默认注释接入 | 实际生成内联副本，在 Chromium 中通过定位审计 | 修改业务正文后旧摘要失效。漏掉指定桥接脚本也会失败 |
 | 注释与长文 | 两组浏览器交互通过 | 关闭、打开、键盘定位、重开、表格横滚和正文纵向往返。恢复旧的纵向隔离后滚动会被拦截 |
 | [预约示例](examples/meeting-room/demo.html) | 6 个视口各验证 AC-001 至 AC-006 | 1280×800、768×1024、414×896、390×844、375×812、320×640。包含键盘、冲突保留输入、取消再订、重置、刷新及离线请求检查 |
-
-## 复测
-
-包检查与交接检查仅用 Python 标准库。完整自动化测试还需 Node.js、已安装的 Playwright 和 Chromium。指定模块时使用已有 Playwright 的入口文件路径，例如其 `index.mjs`。本包不自动安装依赖。
-
-```sh
-python3 scripts/validate_package.py
-python3 scripts/check_handoff.py --example
-export STAGE2_PLAYWRIGHT_MODULE="/absolute/path/to/playwright/index.mjs"
-python3 -B -m unittest discover -s tests -v
-node tests/review-resources.mjs
-node tests/meeting-room.mjs
-```
-
-未设置环境变量时 Python 套件会跳过依赖真实浏览器的用例，检查输出中的 skipped 数量。两个独立 Node 测试也可直接解析已安装的 playwright 包。工作台脚本会执行被测页面的脚本，选择获准的本地页面与资源。它不提供通用的网络隔离。
 
 ## 仍需在目标环境核实
 

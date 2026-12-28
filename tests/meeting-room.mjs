@@ -40,6 +40,25 @@ async function exercise(width, height) {
   assert.equal(baseline.length, 3);
   assert.deepEqual(await values(), ['11:30', '12:00']);
 
+  // Replay the silent clip without resetting between submissions.
+  await setTime('11:00', '12:00');
+  await submit.click();
+  assert.match(await status.innerText(), /时段冲突.*10:30–11:30/);
+  assert.deepEqual(await values(), ['11:00','12:00']);
+  assert.deepEqual(await records.allInnerTexts(), baseline);
+  await start.selectOption({label:'11:30'});
+  await submit.click();
+  assert.match(await status.innerText(), /模拟预约成功.*11:30–12:00/);
+  const booked = await records.allInnerTexts();
+  assert.equal(booked.length, 4);
+  assert.ok(booked.some(row => row.includes('11:30–12:00')));
+  await submit.click();
+  assert.match(await status.innerText(), /时段冲突.*11:30–12:00/);
+  assert.deepEqual(await values(), ['11:30','12:00']);
+  assert.deepEqual(await records.allInnerTexts(), booked);
+  await reset.click();
+  assert.deepEqual(await records.allInnerTexts(), baseline);
+
   // AC-005. Only my own future reservation has a cancel control.
   const cancel = byButton('取消预约 14:00–15:00');
   assert.equal(await records.getByRole('button').count(), 1);
@@ -125,7 +144,7 @@ async function exercise(width, height) {
   assert.deepEqual(await values(), ['11:30','12:00']);
   assert.deepEqual(errors, []);
   await page.close();
-  console.log('PASS ' + width + 'x' + height + ' AC-001…006, offline, reset, reload, keyboard, layout');
+  console.log('PASS ' + width + 'x' + height + ' AC-001…006, recording replay, offline, reset, reload, keyboard, layout');
 }
 
 try {

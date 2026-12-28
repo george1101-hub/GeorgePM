@@ -1,6 +1,6 @@
 {
   "name": "georgepm",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "从 PRD 到交互原型和研发验收，按编号核对需求、状态与交付差异。Product requirements, interactive prototypes and engineering handoffs.",
   "author": {
     "name": "George"
@@ -12,7 +12,7 @@
     "shortDescription": "用三个 Skill 定义需求、评审原型、核对研发交付",
     "developerName": "George",
     "category": "Productivity",
-    "longDescription": "从新想法起草 PRD，按现有原型做局部迭代，或让研发和测试按编号追查原始验收。含离线会议室示例、交接检查工具与评审组件。可分别使用，支持中英文请求。",
+    "longDescription": "从想法或访谈起草 PRD，迭代交互原型，按编号追溯验收和版本差异。含离线预约示例、录屏与评审组件。音视频分析按当前工具能力使用。三个入口可独立使用，支持中英文请求。",
     "websiteURL": "https://github.com/george1101-hub/GeorgePM",
     "composerIcon": "./assets/georgepm-logo.png",
     "logo": "./assets/georgepm-logo.png",
@@ -21,9 +21,9 @@
       "./docs/images/stage2-sandbox-split.png"
     ],
     "defaultPrompt": [
-      "梳理当前需求，标出会影响验收的待决项。",
+      "梳理当前材料，区分建议、已定规则和影响验收的待决项。",
       "只迭代已确认的交互原型，并验证异常与恢复路径。",
-      "依据原型和有效决议准备研发及测试交接。"
+      "按编号追溯验收与版本差异，列出已测和待验证的部分。"
     ],
     "brandColor": "#205B41"
   },

@@ -105,12 +105,13 @@ def compare(expected, actual, where, errors):
             errors.append(f'{where}: {problem} {", ".join(sorted(diff))}')
 
 
-def check(documents):
+def inspect_handoff(documents):
     """Accept one to three (filename, text) pairs in workflow order."""
     if not 1 <= len(documents) <= 3:
         raise ValueError('expected PRD [prototype [delivery]]')
     source, *rest = documents
     prd = tables(*source, ('requirements', 'acceptance'), ('events',))
+    stages = [('prd', prd)]
     requirements = unique(prd['requirements'], 'REQ')
     acceptance = unique(prd['acceptance'], 'AC')
     events = unique(prd.get('events', []), 'EP')
@@ -133,6 +134,7 @@ def check(documents):
     for (name, text), stage in zip(rest, ('coverage', 'delivery')):
         needed = (stage,) if stage == 'coverage' else (stage, 'acceptance')
         doc = tables(name, text, needed)
+        stages.append((stage, doc))
         seen = {}
         for at, row in doc[stage]:
             req = one(row['REQ'], 'REQ', at)
@@ -157,13 +159,75 @@ def check(documents):
                     for field in ('REQ', 'Given', 'When', 'Then'):
                         if row[field] != fields[field]:
                             errors.append(f'{at}: {key} changed {field} vs {original}')
-    return errors, {'REQ': len(requirements), 'AC': len(acceptance), 'EP': len(events)}
+    counts = {'REQ': len(requirements), 'AC': len(acceptance), 'EP': len(events)}
+    return errors, counts, stages, {**requirements, **acceptance, **events}
+
+
+def check(documents):
+    """Keep the original two-value API for callers that only need validation."""
+    errors, counts, _, _ = inspect_handoff(documents)
+    return errors, counts
+
+
+def trace_rows(target, stages, definitions):
+    """Return current source and consumer rows, including conflicting references."""
+    if target not in definitions:
+        raise ValueError(f'unknown source ID: {target}')
+    owner = definitions[target][1]['REQ']
+    kind = target.split('-', 1)[0]
+    rows = []
+    for stage, doc in stages:
+        for table, entries in doc.items():
+            for at, row in entries:
+                if kind == 'REQ':
+                    match = row['REQ'] == target
+                elif table == 'requirements':
+                    match = row['REQ'] == owner or (
+                        kind == 'AC' and target in many(row['AC'], kind, at))
+                elif table in ('coverage', 'delivery'):
+                    match = target in many(row[kind], kind, at)
+                else:
+                    match = HEADERS[table][0] == kind and row[kind] == target
+                if match:
+                    rows.append({'stage': stage, 'table': table, 'at': at, 'fields': row})
+    return {'id': target, 'requirement': owner, 'rows': rows}
+
+
+def changes_since(previous, current):
+    """Compare marked PRD fields by stable ID without exporting document text."""
+    changes = []
+    for key in sorted(previous.keys() | current.keys()):
+        before, old = previous.get(key, (None, {}))
+        after, new = current.get(key, (None, {}))
+        if before and after:
+            fields = sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k))
+            if key.startswith('REQ-') and 'AC' in fields:
+                if many(old['AC'], 'AC', before) == many(new['AC'], 'AC', after):
+                    fields.remove('AC')
+            if not fields:
+                continue
+            action = 'modified'
+        else:
+            action, fields = ('removed' if before else 'added'), []
+        changes.append({'id': key, 'change': action, 'fields': fields,
+                        'before': before, 'after': after})
+    return changes
+
+
+def read_document(path):
+    raw = path.read_bytes()
+    return (path.name, raw.decode('utf-8-sig')), {
+        'file': path.name, 'sha256': hashlib.sha256(raw).hexdigest()}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('files', nargs='*', type=Path, help='PRD [prototype [delivery]]')
     parser.add_argument('--example', action='store_true', help='check the bundled meeting-room example')
+    parser.add_argument('--trace', metavar='ID',
+                        help='show source and matching table rows for a REQ, AC or EP (includes text)')
+    parser.add_argument('--baseline', type=Path, metavar='PREVIOUS_PRD',
+                        help='report changed fields and IDs against an earlier marked PRD')
     args = parser.parse_args()
     if args.example and args.files:
         parser.error('choose --example or your own files')
@@ -172,17 +236,26 @@ def main():
                       for n, kind in enumerate(('prd', 'contract', 'delivery'), 1)]
     if not 1 <= len(args.files) <= 3:
         parser.error('supply PRD [prototype [delivery]] or --example')
-    documents, files, counts = [], [], {}
+    documents, files, counts, errors, detail = [], [], {}, [], {}
     try:
         for path in args.files:
-            raw = path.read_bytes()
-            files.append({'file': path.name, 'sha256': hashlib.sha256(raw).hexdigest()})
-            documents.append((path.name, raw.decode('utf-8-sig')))
-        errors, counts = check(documents)
+            document, info = read_document(path)
+            files.append(info)
+            documents.append(document)
+        errors, counts, stages, definitions = inspect_handoff(documents)
+        if args.baseline:
+            previous, info = read_document(args.baseline)
+            issues, _, _, original = inspect_handoff([previous])
+            if issues:
+                errors.extend('baseline: ' + issue for issue in issues)
+            else:
+                detail['baseline'] = {**info, 'changes': changes_since(original, definitions)}
+        if args.trace is not None:
+            detail['trace'] = trace_rows(args.trace, stages, definitions)
     except (OSError, ValueError) as exc:
-        errors = [str(exc)]
+        errors.append(str(exc))
     print(json.dumps({'result': 'FAIL' if errors else 'PASS', 'files': files,
-                      'counts': counts, 'errors': errors}, ensure_ascii=False, indent=2))
+                      'counts': counts, 'errors': errors, **detail}, ensure_ascii=False, indent=2))
     return int(bool(errors))
 
 
