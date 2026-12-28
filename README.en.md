@@ -4,7 +4,7 @@
 
 [中文](README.md) · [Example](examples/meeting-room/README.md) · [Validation](VALIDATION.md) · [Contributing](#contributing) · [MIT license](LICENSE)
 
-GeorgePM v0.3.0 gives a product team three skills for writing requirements, reviewing interactive prototypes and handing specifications to engineering and QA. Start at the stage that matches your question. Prompts can be in English. The detailed templates and the example UI are in Chinese.
+GeorgePM v0.4.0 gives a product team three skills for writing requirements, reviewing interactive prototypes and handing specifications to engineering and QA. Start at the stage that matches your question. Prompts can be in English. The detailed templates and the example UI are in Chinese.
 
 | Skill | Try asking |
 | --- | --- |
@@ -19,6 +19,22 @@ Extract the package and open [demo.html](examples/meeting-room/demo.html) in a b
 ![The meeting-room demo with a time selector and a list of bookings](docs/images/meeting-room.png)
 
 Follow AC-004 from the [PRD](examples/meeting-room/stage1-prd.md) through the [prototype map](examples/meeting-room/stage2-contract.md) to the [handoff](examples/meeting-room/stage3-delivery.md). This example runs in memory. It covers one interaction flow. The full review workbench is described [separately](docs/visual-examples.md).
+
+## Review a recording
+
+Watch the [8.4-second silent clip](examples/meeting-room/booking.mp4). Why does the same time range succeed and then fail? Ask for timestamps, the matching acceptance criteria, and what remains unverified on the server. The [review guide for GPT-6.3 Astra](docs/recording-review.md) covers interview audio, screen recordings and longer tasks. These are optional capabilities. The [written walkthrough](examples/meeting-room/README.md) works without media tools.
+
+## Trace a decision across versions
+
+Run this at the extracted package root with Python 3.10 or later.
+
+```sh
+python3 scripts/check_handoff.py --example --trace AC-004 --baseline examples/meeting-room/previous-prd.md
+```
+
+The fictional earlier PRD treats adjacent meetings as a conflict. The current rule allows them. `baseline.changes` lists the IDs, changed columns and locations. `trace.rows` shows the matching source, prototype and delivery rows, including their text and line numbers. The current documents can agree even when the rule changed. Review the change separately from the consistency result.
+
+Try a single REQ, AC or EP with `--trace`. Omit it to keep row contents out of the report. With `--baseline`, supply a previous marked PRD and pass the current documents in workflow order. See the [walkthrough](examples/meeting-room/README.md) and [format guide](docs/handoff-check.md).
 
 ## Use the local package
 

@@ -8,7 +8,7 @@
       "name": "georgepm",
       "source": "./",
       "description": "从 PRD 到交互原型和研发验收，按编号核对需求、状态与交付差异。Product requirements, interactive prototypes and engineering handoffs.",
-      "version": "0.3.0"
+      "version": "0.4.0"
     }
   ],
   "description": "GeorgePM 三阶段产品经理工作流：需求、原型与研发交付。"

@@ -1,6 +1,6 @@
 ---
 name: pm-prototype
-description: 把确认需求做成可交互原型，或迭代、验收已有原型及其评审工作台。Use for interactive prototypes, localized UI revisions and prototype review. 不接管生产服务实现。
+description: 把确认需求做成可交互原型，或迭代、验收已有原型与评审工作台，可结合操作录屏核对状态。Use for interactive prototypes, localized UI revisions and prototype review. 不接管生产服务实现。
 ---
 
 # GeorgePM · 交互原型
@@ -21,6 +21,18 @@ description: 把确认需求做成可交互原型，或迭代、验收已有原�
 | 移动预览、设备切换 | [移动预览](references/mobile-preview-chrome.md) 与 [框体样式](assets/mobile-preview-frame.css) |
 | 编号、详情卡与 UI List 定位 | [共享注释接入](assets/annotation-pointer/integration.md)，加载核心、适配器和样式并在成品验证 |
 | 完整交付或审计 | [覆盖表](references/coverage-and-review.md) 与 [可执行审计](references/visual-rule-audit.md) |
+
+## 从录屏复查交互
+
+只检查已获准使用的片段。能看视频时，先找状态切换，再回看前后画面，按时间记录输入、反馈与列表变化。讲解与画面有出入时分别引用。只收到静帧就限于可见状态，缺音轨不补旁白，抽帧不能证明没有闪烁。
+
+获准修复时，先定通过条件。在当前版本复现，修改后用同一输入复测。若失败，查清是哪项假设不成立再换方法。长任务按版本保存已验证结果，能独立核对的入口可并行只读检查。不可为通过检查而放宽验收或改动无关页面。
+
+## 局部修改怎样验
+
+从一个已知输入复现问题，记录当前结果和预期。沿同一组件或规则找到其他入口，至少选一个最接近的保持项做对照。例如调整相邻时段判断时，检查恰好相邻能否提交，并核实真正重叠仍被拦截且保留输入。只改提示措辞时，旧的文字断言也可能需要同步，原判定与恢复行为应保持。
+
+交接时给出被测版本、本次变化、涉及的 REQ/AC、对照结果与未测范围。用户只要评审时，列复现步骤与证据，不直接改文件。若来源只有截图，明确哪些行为仍需实际操作。
 
 ## 每次改动都要守住的边界
 

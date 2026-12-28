@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
 
 from scripts.check_handoff import EXAMPLE, check
@@ -75,6 +76,90 @@ class HandoffTests(unittest.TestCase):
             self.assertTrue(any('missing EP-1' in error for error in check(docs)[0]))
             docs[i] = docs[i][0], docs[i][1].replace(' | - |', ' | EP-1 |', 1)
         self.assertEqual(check(docs)[0], [])
+
+    def run_cli(self, docs, *args, baseline=None, status=0):
+        work = ROOT / '.test-work'
+        work.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=work) as folder:
+            paths = []
+            for name, text in docs:
+                path = Path(folder) / name
+                path.write_text(text, encoding='utf-8')
+                paths.append(path)
+            argv = [sys.executable, '-B', str(ROOT / 'scripts/check_handoff.py'), *args]
+            if baseline is not None:
+                old = Path(folder) / 'previous.md'
+                old.write_text(baseline, encoding='utf-8')
+                argv += ['--baseline', old]
+            result = subprocess.run([*argv, *paths], capture_output=True, text=True)
+            self.assertEqual(result.returncode, status, (result.stderr, result.stdout))
+            return json.loads(result.stdout)
+
+    def test_acceptance_trace_finds_exact_rows_with_source_lines(self):
+        data = self.run_cli(DOCS, '--trace', 'AC-004')
+        trace = data['trace']
+        self.assertEqual(trace['requirement'], 'REQ-001')
+        self.assertEqual([r['table'] for r in trace['rows']],
+                         ['requirements', 'acceptance', 'coverage', 'delivery', 'acceptance'])
+        for row in trace['rows']:
+            filename, line = row['at'].rsplit(':', 1)
+            self.assertIn('AC-004', dict(DOCS)[filename].splitlines()[int(line) - 1])
+        self.assertEqual(trace['rows'][1]['fields']['Then'], '两场相邻，允许创建')
+        self.assertNotIn('AC-005', json.dumps(trace))
+
+    def test_requirement_trace_handles_split_coverage_and_partial_input(self):
+        trace = self.run_cli(DOCS[:2], '--trace', 'REQ-001')['trace']
+        self.assertEqual(sum(r['table'] == 'coverage' for r in trace['rows']), 2)
+        self.assertEqual(sum(r['table'] == 'acceptance' for r in trace['rows']), 4)
+        self.assertNotIn('delivery', [r['table'] for r in trace['rows']])
+
+    def test_event_trace_and_unknown_id(self):
+        name, text = DOCS[0]
+        text += ('\n<!-- georgepm:events -->\n| EP | REQ | Event |\n'
+                 '| --- | --- | --- |\n| EP-10 | REQ-002 | cancelled |\n')
+        docs = [(name, text)]
+        trace = self.run_cli(docs, '--trace', 'EP-10')['trace']
+        self.assertEqual([r['table'] for r in trace['rows']], ['requirements', 'events'])
+        missing = self.run_cli(docs, '--trace', 'EP-1', status=1)
+        self.assertIn('EP-1', ' '.join(missing['errors']))
+
+    def test_trace_preserves_conflicting_rows_and_full_check_errors(self):
+        docs = self.altered(2, '允许创建', '拒绝创建')
+        data = self.run_cli(docs, '--trace', 'AC-004', status=1)
+        self.assertIn('changed Then', ' '.join(data['errors']))
+        self.assertIn('拒绝创建', data['trace']['rows'][-1]['fields']['Then'])
+        self.assertEqual(self.run_cli(docs, '--trace', 'AC-005', status=1)['result'], 'FAIL')
+
+    def test_baseline_exposes_synchronized_rule_change_without_printing_text(self):
+        docs = [(n, t.replace('允许创建', '拒绝创建')) for n, t in DOCS]
+        data = self.run_cli(docs, baseline=DOCS[0][1])
+        changes = data['baseline']['changes']
+        self.assertEqual(len(changes), 1)
+        self.assertEqual((changes[0]['id'], changes[0]['fields']), ('AC-004', ['Then']))
+        self.assertNotIn('拒绝创建', json.dumps(data, ensure_ascii=False))
+        self.assertIn('previous.md:', changes[0]['before'])
+        self.assertIn('stage1-prd.md:', changes[0]['after'])
+
+    def test_baseline_tracks_additions_removals_and_ignores_link_order(self):
+        old = DOCS[0][1].replace('AC-003、AC-005', 'AC-005, AC-003')
+        self.assertEqual(self.run_cli(DOCS, baseline=old)['baseline']['changes'], [])
+        changed = old.replace('AC-004', 'AC-099')
+        changes = self.run_cli(DOCS, baseline=changed)['baseline']['changes']
+        self.assertEqual({(c['id'], c['change']) for c in changes},
+                         {('REQ-001', 'modified'), ('AC-099', 'removed'), ('AC-004', 'added')})
+
+    def test_published_walkthrough_has_two_reviewable_changes(self):
+        previous = (EXAMPLE / 'previous-prd.md').read_text(encoding='utf-8')
+        data = self.run_cli([], '--example', '--trace', 'AC-004', baseline=previous)
+        self.assertEqual({c['id']: c['fields'] for c in data['baseline']['changes']},
+                         {'REQ-001': ['需求'], 'AC-004': ['Then']})
+        self.assertEqual(data['trace']['requirement'], 'REQ-001')
+
+    def test_invalid_baseline_cannot_be_reported_as_clean(self):
+        bad = DOCS[0][1].replace('AC-003、AC-005', 'AC-003')
+        data = self.run_cli(DOCS, baseline=bad, status=1)
+        self.assertIn('previous.md', ' '.join(data['errors']))
+        self.assertNotIn('baseline', data)
 
     def test_fenced_examples_are_ignored(self):
         name, data = DOCS[0]

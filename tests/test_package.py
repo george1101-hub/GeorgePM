@@ -1,3 +1,4 @@
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -23,6 +24,14 @@ class PackageValidation(unittest.TestCase):
         self.tmp.cleanup()
     def test_valid_package(self):
         self.assertEqual(validator.validate(self.root), [])
+    def test_recording_and_demo_match_documented_revision(self):
+        example = self.root / 'examples/meeting-room'
+        guide = (example / 'README.md').read_text(encoding='utf-8')
+        for name in ('booking.mp4', 'demo.html'):
+            with self.subTest(name=name):
+                digest = hashlib.sha256((example / name).read_bytes()).hexdigest()
+                self.assertIn(digest, guide, f'Review the recording against {name} before updating the guide')
+
     def test_missing_reference_rejected(self):
         (self.root / 'skills/pm-define/references/prd-template.md').unlink()
         self.assertTrue(any('missing link' in e for e in validator.validate(self.root)))
