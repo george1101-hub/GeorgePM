@@ -1,9 +1,17 @@
 ---
 name: pm-deliver
-description: 基于原型和有效决议整理研发交付、录屏证据、测试验收、埋点、交付资料问答或阶段复盘。Use for engineering handoffs, QA specifications and source-grounded questions about an existing prototype. 不从零设计产品。
+description: 只核对一条研发规格、版本差异、遗漏或旧测试能否支持当前验收，也适用。 Trace one requirement or check whether past evidence still applies. 基于原型和有效决议整理研发交付、录屏证据、测试验收、埋点、交付资料问答或阶段复盘。Use for engineering handoffs, QA specifications and source-grounded questions about an existing prototype. 不从零设计产品。
 ---
 
 # GeorgePM · 研发交付
+
+## 只核对一条交付依据
+
+“开发拿到的还是旧规则，这条能过吗？”按原编号列现行要求、原型表现、交付原文与测试版本。缺哪一项就标明缺口，旧报告只支持它实际覆盖的版本和条件。仅问一条时直接回答，无需重做交付稿或代为签收。
+
+单独出现 PRD、AC、原型或录屏不足以选择交付。判断需求是否采纳时先看决议，解释一次点击时先看交互。查交付资料、埋点、版本差异、风险和验收证据，或要更新规格、做复盘时，按下表确定范围，无需点名。
+
+## 工作范围
 
 先确认用户要解决的问题，按用户语言输出。把产品目标、当前原型、真实服务证据和待签技术提案分开。
 

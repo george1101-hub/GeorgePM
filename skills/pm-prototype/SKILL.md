@@ -1,9 +1,17 @@
 ---
 name: pm-prototype
-description: 把确认需求做成可交互原型，或迭代、验收已有原型与评审工作台，可结合操作录屏核对状态。Use for interactive prototypes, localized UI revisions and prototype review. 不接管生产服务实现。
+description: 只看产品操作录屏、截图或操作描述，也可评审点击反馈、重复提交、状态跳变和动效是否平稳。 Explain what happened on screen, even from a short clip. 把确认需求做成可交互原型，或迭代、验收已有原型与评审工作台，可结合操作录屏核对状态。Use for interactive prototypes, localized UI revisions and prototype review. 不接管生产服务实现。
 ---
 
 # GeorgePM · 交互原型
+
+## 只问操作结果
+
+“刚才成功了，怎么又失败？”先还原操作前后的输入、反馈和记录数，指出哪些现象有证据、哪些原因仍需复测。视频工具只负责读取材料。只有截图或口述时按可见或转述的状态回答，不推断连续动效、点击次数或后台写入。只评审时无需新建工作台，也不把缺少完整 PRD 当成拒绝分析片段的理由。
+
+普通视频剪辑、时长换算或字幕处理不启动原型评审。提到验收编号也可以只查交互。另问交付覆盖、测试依据或能否签收时，按所问范围核对交付材料。
+
+## 工作范围
 
 按用户语言说明当前输入、设计方向、演示边界与能实际验证的结果。沿用项目规范及已确认的选择，优先复用已有组件。没有品牌规范时简述自行选择的依据。默认交付离线单页 HTML，按需改为工程入口并注明依赖。
 
